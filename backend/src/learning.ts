@@ -1,0 +1,668 @@
+import { Router } from "express";
+import db from "./database.js";
+
+const router = Router();
+
+// Разрешённые тренажёры
+const TRAINERS = [
+    "flashcards",
+    "translate",
+    "quick-review",
+    "word-builder",
+] as const;
+
+type Trainer = (typeof TRAINERS)[number];
+
+type ProgressRow = {
+    word_id: number;
+    status: "New" | "Learning" | "Review" | "Mastered";
+    total_attempts: number;
+    correct_answers: number;
+    incorrect_answers: number;
+    consecutive_correct: number;
+    consecutive_incorrect: number;
+    last_practiced: string | null;
+    last_result: number | null;
+    last_trainer: string | null;
+    next_review_at: string | null;
+    mastered_interval_index: number;
+};
+
+type QuickReviewWordRow = {
+    word_id: number;
+    word: string;
+    translation: string;
+};
+
+type DictionaryAnswerRow = {
+    word_id: number;
+    word: string;
+    translation: string;
+};
+
+type QuickReviewQuestion = {
+    word_id: number;
+    direction: "english-to-russian" | "russian-to-english";
+    prompt: string;
+    correctAnswer: string;
+    options: string[];
+};
+
+// Интервалы повторения для Mastered
+// Индексы: 0 = 7 дней, 1 = 14 дней и т.д.
+const MASTERED_INTERVALS = [7, 14, 21, 30, 45, 60] as const;
+
+// Ограничения одной учебной сессии
+const MAX_SESSION_WORDS = 20;
+const MAX_NEW_WORDS = 5;
+const MAX_QUICK_REVIEW_WORDS = 100;
+
+// Перемешать массив
+function shuffleArray<T>(items: T[]): T[] {
+    const shuffled = [...items];
+
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    return shuffled;
+}
+
+// Получить общую подборку слов для учебной сессии
+function getLearningSession() {
+    // Сначала выбираем слова Learning и слова Review/Mastered,
+    // для которых уже наступило время повторения.
+    const dueWords = db
+        .prepare(
+            `
+            SELECT
+                w.id AS word_id,
+                w.word,
+                w.translation,
+                w.pronunciation,
+                w.audio_path,
+                w.part_of_speech,
+
+                p.status,
+                p.total_attempts,
+                p.correct_answers,
+                p.incorrect_answers,
+                p.consecutive_correct,
+                p.consecutive_incorrect,
+                p.last_practiced,
+                p.last_result,
+                p.last_trainer,
+                p.next_review_at,
+                p.mastered_interval_index
+
+            FROM words w
+            JOIN word_progress p ON p.word_id = w.id
+
+            WHERE
+                p.status = 'Learning'
+                OR (
+                    p.status IN ('Review', 'Mastered')
+                    AND (
+                        p.next_review_at IS NULL
+                        OR p.next_review_at <= CURRENT_TIMESTAMP
+                    )
+                )
+
+            ORDER BY
+                CASE p.status
+                    WHEN 'Learning' THEN 1
+                    WHEN 'Review' THEN 2
+                    WHEN 'Mastered' THEN 3
+                END,
+                w.id ASC
+
+            LIMIT ?
+        `,
+        )
+        .all(MAX_SESSION_WORDS);
+
+    // Новые слова добавляются только на оставшиеся места.
+    // При этом за одну сессию можно взять не более 5 новых слов.
+    const remainingSlots = Math.max(0, MAX_SESSION_WORDS - dueWords.length);
+
+    const newWordsLimit = Math.min(MAX_NEW_WORDS, remainingSlots);
+
+    const newWords = db
+        .prepare(
+            `
+            SELECT
+                w.id AS word_id,
+                w.word,
+                w.translation,
+                w.pronunciation,
+                w.audio_path,
+                w.part_of_speech,
+
+                p.status,
+                p.total_attempts,
+                p.correct_answers,
+                p.incorrect_answers,
+                p.consecutive_correct,
+                p.consecutive_incorrect,
+                p.last_practiced,
+                p.last_result,
+                p.last_trainer,
+                p.next_review_at,
+                p.mastered_interval_index
+
+            FROM words w
+            JOIN word_progress p ON p.word_id = w.id
+
+            WHERE p.status = 'New'
+
+            ORDER BY w.id ASC
+            LIMIT ?
+        `,
+        )
+        .all(newWordsLimit);
+
+    const totalResult = db
+        .prepare("SELECT COUNT(*) AS total FROM words")
+        .get() as { total: number };
+
+    return {
+        words: [...dueWords, ...newWords],
+        totalWords: totalResult.total,
+    };
+}
+
+// Получить подборку вопросов для Quick Review
+function getQuickReviewSession() {
+    // Получаем только слова, которые уже изучаются или повторяются.
+    // New не включаем.
+    const eligibleWords = db
+        .prepare(
+            `
+            SELECT
+                w.id AS word_id,
+                w.word,
+                w.translation
+
+            FROM words w
+            JOIN word_progress p ON p.word_id = w.id
+
+            WHERE
+                p.status = 'Learning'
+                OR (
+                    p.status IN ('Review', 'Mastered')
+                    AND (
+                        p.next_review_at IS NULL
+                        OR p.next_review_at <= CURRENT_TIMESTAMP
+                    )
+                )
+
+            ORDER BY
+                CASE p.status
+                    WHEN 'Learning' THEN 1
+                    WHEN 'Review' THEN 2
+                    WHEN 'Mastered' THEN 3
+                END,
+                w.id ASC
+        `,
+        )
+        .all() as QuickReviewWordRow[];
+
+    // Получаем весь словарь для формирования неправильных вариантов.
+    const dictionaryWords = db
+        .prepare(
+            `
+            SELECT
+                id AS word_id,
+                word,
+                translation
+            FROM words
+        `,
+        )
+        .all() as DictionaryAnswerRow[];
+
+    const questions: QuickReviewQuestion[] = [];
+
+    for (const word of eligibleWords) {
+        if (questions.length >= MAX_QUICK_REVIEW_WORDS) {
+            break;
+        }
+
+        // Для каждого вопроса случайно выбираем направление.
+        const direction =
+            Math.random() < 0.5 ? "english-to-russian" : "russian-to-english";
+
+        const prompt =
+            direction === "english-to-russian" ? word.word : word.translation;
+
+        const correctAnswer =
+            direction === "english-to-russian" ? word.translation : word.word;
+
+        if (!prompt.trim() || !correctAnswer.trim()) {
+            continue;
+        }
+
+        const correctAnswerKey = correctAnswer.trim().toLowerCase();
+
+        // Подбираем три уникальных неправильных ответа
+        // из остальных слов словаря.
+        const answerCandidates = dictionaryWords
+            .filter((candidate) => candidate.word_id !== word.word_id)
+            .map((candidate) =>
+                direction === "english-to-russian"
+                    ? candidate.translation
+                    : candidate.word,
+            )
+            .filter((answer) => {
+                const answerKey = answer.trim().toLowerCase();
+
+                return answerKey.length > 0 && answerKey !== correctAnswerKey;
+            });
+
+        // Удаляем дубликаты ответов.
+        const uniqueCandidates = [
+            ...new Map(
+                answerCandidates.map((answer) => [
+                    answer.trim().toLowerCase(),
+                    answer,
+                ]),
+            ).values(),
+        ];
+
+        // Если трёх уникальных неправильных вариантов нет,
+        // пропускаем это слово.
+        if (uniqueCandidates.length < 3) {
+            continue;
+        }
+
+        const incorrectAnswers = shuffleArray(uniqueCandidates).slice(0, 3);
+
+        const options = shuffleArray([correctAnswer, ...incorrectAnswers]);
+
+        questions.push({
+            word_id: word.word_id,
+            direction,
+            prompt,
+            correctAnswer,
+            options,
+        });
+    }
+
+    return {
+        questions,
+        totalWords: questions.length,
+    };
+}
+
+// Получить прогресс всех слов
+router.get("/learning/progress", (_req, res) => {
+    const progress = db
+        .prepare(
+            `
+            SELECT
+                w.id AS word_id,
+                w.word,
+                w.translation,
+                w.pronunciation,
+                w.part_of_speech,
+
+                COALESCE(p.status, 'New') AS status,
+                COALESCE(p.total_attempts, 0) AS total_attempts,
+                COALESCE(p.correct_answers, 0) AS correct_answers,
+                COALESCE(p.incorrect_answers, 0) AS incorrect_answers,
+                COALESCE(p.consecutive_correct, 0) AS consecutive_correct,
+                COALESCE(p.consecutive_incorrect, 0) AS consecutive_incorrect,
+
+                p.last_practiced,
+                p.last_result,
+                p.last_trainer,
+                p.next_review_at,
+                COALESCE(p.mastered_interval_index, 0) AS mastered_interval_index
+
+            FROM words w
+            LEFT JOIN word_progress p ON p.word_id = w.id
+            ORDER BY w.id DESC
+        `,
+        )
+        .all();
+
+    res.json(progress);
+});
+
+// Получить прогресс одного слова
+router.get("/learning/progress/:wordId", (req, res) => {
+    const wordId = Number(req.params.wordId);
+
+    if (!Number.isInteger(wordId) || wordId <= 0) {
+        res.status(400).json({
+            error: "INVALID_WORD_ID",
+            message: "Некорректный ID слова.",
+        });
+        return;
+    }
+
+    const progress = db
+        .prepare(
+            `
+            SELECT
+                w.id AS word_id,
+                w.word,
+                w.translation,
+                COALESCE(p.status, 'New') AS status,
+                COALESCE(p.total_attempts, 0) AS total_attempts,
+                COALESCE(p.correct_answers, 0) AS correct_answers,
+                COALESCE(p.incorrect_answers, 0) AS incorrect_answers,
+                COALESCE(p.consecutive_correct, 0) AS consecutive_correct,
+                COALESCE(p.consecutive_incorrect, 0) AS consecutive_incorrect,
+                p.last_practiced,
+                p.last_result,
+                p.last_trainer,
+                p.next_review_at,
+                COALESCE(p.mastered_interval_index, 0) AS mastered_interval_index
+
+            FROM words w
+            LEFT JOIN word_progress p ON p.word_id = w.id
+            WHERE w.id = ?
+        `,
+        )
+        .get(wordId);
+
+    if (!progress) {
+        res.status(404).json({
+            error: "WORD_NOT_FOUND",
+            message: "Слово не найдено.",
+        });
+        return;
+    }
+
+    res.json(progress);
+});
+
+// Получить слова для текущей сессии Flashcards
+router.get("/learning/flashcards/session", (_req, res) => {
+    res.json(getLearningSession());
+});
+
+// Получить слова для текущей сессии Translate
+router.get("/learning/translate/session", (_req, res) => {
+    res.json(getLearningSession());
+});
+
+// Получить вопросы для текущей сессии Quick Review
+router.get("/learning/quick-review/session", (_req, res) => {
+    res.json(getQuickReviewSession());
+});
+
+// Записать результат одной учебной попытки
+router.post("/learning/attempts", (req, res) => {
+    const body: unknown = req.body;
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+        res.status(400).json({
+            error: "INVALID_REQUEST_BODY",
+            message: "Ожидается объект с данными попытки.",
+        });
+        return;
+    }
+
+    const data = body as Record<string, unknown>;
+
+    const wordId = Number(data.wordId);
+    const trainer = data.trainer;
+    const isCorrect = data.isCorrect;
+
+    if (!Number.isInteger(wordId) || wordId <= 0) {
+        res.status(400).json({
+            error: "INVALID_WORD_ID",
+            message: "Некорректный ID слова.",
+        });
+        return;
+    }
+
+    if (typeof trainer !== "string" || !TRAINERS.includes(trainer as Trainer)) {
+        res.status(400).json({
+            error: "INVALID_TRAINER",
+            message: "Неизвестный тип тренажёра.",
+        });
+        return;
+    }
+
+    if (typeof isCorrect !== "boolean") {
+        res.status(400).json({
+            error: "INVALID_RESULT",
+            message: "Результат попытки должен быть true или false.",
+        });
+        return;
+    }
+
+    const wordExists = db
+        .prepare("SELECT id FROM words WHERE id = ?")
+        .get(wordId);
+
+    if (!wordExists) {
+        res.status(404).json({
+            error: "WORD_NOT_FOUND",
+            message: "Слово не найдено.",
+        });
+        return;
+    }
+
+    const saveAttempt = db.transaction(() => {
+        // Создаём прогресс, если его ещё нет
+        db.prepare(
+            `
+            INSERT OR IGNORE INTO word_progress (word_id)
+            VALUES (?)
+        `,
+        ).run(wordId);
+
+        const current = db
+            .prepare(
+                `
+                SELECT *
+                FROM word_progress
+                WHERE word_id = ?
+            `,
+            )
+            .get(wordId) as ProgressRow;
+
+        let status = current.status;
+
+        let consecutiveCorrect = isCorrect
+            ? current.consecutive_correct + 1
+            : 0;
+
+        let consecutiveIncorrect = isCorrect
+            ? 0
+            : current.consecutive_incorrect + 1;
+
+        let nextReviewAt = current.next_review_at;
+        let masteredIntervalIndex = current.mastered_interval_index;
+
+        let enteredMastered = false;
+
+        // New -> Learning
+        if (status === "New") {
+            status = "Learning";
+        }
+
+        // Learning -> Review: 3 правильных подряд
+        if (status === "Learning" && consecutiveCorrect >= 3) {
+            status = "Review";
+            consecutiveCorrect = 0;
+            consecutiveIncorrect = 0;
+            nextReviewAt = null;
+        }
+
+        // Review -> Mastered: 5 правильных подряд
+        else if (status === "Review" && consecutiveCorrect >= 5) {
+            status = "Mastered";
+            consecutiveCorrect = 0;
+            consecutiveIncorrect = 0;
+
+            masteredIntervalIndex = 0;
+            enteredMastered = true;
+        }
+
+        // Review -> Learning: 2 ошибки подряд
+        else if (status === "Review" && consecutiveIncorrect >= 2) {
+            status = "Learning";
+            consecutiveCorrect = 0;
+            consecutiveIncorrect = 0;
+
+            masteredIntervalIndex = 0;
+            nextReviewAt = null;
+        }
+
+        // Mastered -> Learning: 3 ошибки подряд
+        else if (status === "Mastered" && consecutiveIncorrect >= 3) {
+            status = "Learning";
+            consecutiveCorrect = 0;
+            consecutiveIncorrect = 0;
+
+            masteredIntervalIndex = 0;
+            nextReviewAt = null;
+        }
+
+        let reviewModifier: string | null = null;
+
+        if (status === "Review") {
+            // Правильный ответ: 3 дня.
+            // Первая ошибка: 1 день.
+            reviewModifier = isCorrect ? "+3 days" : "+1 day";
+        }
+
+        if (status === "Mastered") {
+            if (enteredMastered) {
+                // Первое повторение после перехода в Mastered: 7 дней
+                reviewModifier = `+${MASTERED_INTERVALS[0]} days`;
+            } else if (!isCorrect) {
+                // При первой ошибке возвращаемся на один интервал назад.
+                // Повторные ошибки в этой серии индекс больше не меняют.
+                if (current.consecutive_incorrect === 0) {
+                    masteredIntervalIndex = Math.max(
+                        0,
+                        masteredIntervalIndex - 1,
+                    );
+                }
+
+                // После ошибки повторяем через 1 день
+                reviewModifier = "+1 day";
+            } else {
+                // Проверяем срок повторения средствами SQLite
+                const dueResult = db
+                    .prepare(
+                        `
+                        SELECT
+                            CASE
+                                WHEN ? IS NULL
+                                    OR datetime(?) <= CURRENT_TIMESTAMP
+                                THEN 1
+                                ELSE 0
+                            END AS is_due
+                    `,
+                    )
+                    .get(current.next_review_at, current.next_review_at) as {
+                    is_due: number;
+                };
+
+                if (dueResult.is_due === 1) {
+                    // Если предыдущая попытка была ошибочной,
+                    // используем уже уменьшенный интервал.
+                    const isRetryAfterError =
+                        current.last_result === 0 &&
+                        current.consecutive_incorrect > 0;
+
+                    if (!isRetryAfterError) {
+                        masteredIntervalIndex = Math.min(
+                            masteredIntervalIndex + 1,
+                            MASTERED_INTERVALS.length - 1,
+                        );
+                    }
+
+                    reviewModifier = `+${MASTERED_INTERVALS[masteredIntervalIndex]} days`;
+                }
+            }
+        }
+
+        // Назначаем дату следующего повторения
+        if (reviewModifier) {
+            const scheduledDate = db
+                .prepare(
+                    `
+                    SELECT datetime(CURRENT_TIMESTAMP, ?) AS date
+                `,
+                )
+                .get(reviewModifier) as { date: string };
+
+            nextReviewAt = scheduledDate.date;
+        }
+
+        // Сохраняем историю попыток
+        const attemptResult = db
+            .prepare(
+                `
+                INSERT INTO learning_attempts (
+                    word_id,
+                    trainer,
+                    is_correct
+                )
+                VALUES (?, ?, ?)
+            `,
+            )
+            .run(wordId, trainer, isCorrect ? 1 : 0);
+
+        // Обновляем прогресс
+        db.prepare(
+            `
+            UPDATE word_progress
+            SET
+                status = ?,
+                total_attempts = total_attempts + 1,
+                correct_answers = correct_answers + ?,
+                incorrect_answers = incorrect_answers + ?,
+                consecutive_correct = ?,
+                consecutive_incorrect = ?,
+                last_practiced = CURRENT_TIMESTAMP,
+                last_result = ?,
+                last_trainer = ?,
+                next_review_at = ?,
+                mastered_interval_index = ?
+            WHERE word_id = ?
+        `,
+        ).run(
+            status,
+            isCorrect ? 1 : 0,
+            isCorrect ? 0 : 1,
+            consecutiveCorrect,
+            consecutiveIncorrect,
+            isCorrect ? 1 : 0,
+            trainer,
+            nextReviewAt,
+            masteredIntervalIndex,
+            wordId,
+        );
+
+        const updatedProgress = db
+            .prepare(
+                `
+                SELECT *
+                FROM word_progress
+                WHERE word_id = ?
+            `,
+            )
+            .get(wordId);
+
+        return {
+            attemptId: Number(attemptResult.lastInsertRowid),
+            progress: updatedProgress,
+        };
+    });
+
+    const result = saveAttempt();
+
+    res.status(201).json(result);
+});
+
+export default router;

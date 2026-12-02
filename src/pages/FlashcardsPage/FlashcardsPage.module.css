@@ -1,0 +1,145 @@
+.session {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.counter {
+    margin-bottom: 16px;
+    color: #777777;
+    font-size: 14px;
+    text-align: center;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    width: 100%;
+    min-height: 280px;
+    padding: 40px 24px;
+    border: 1px solid #e5e5e5;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #252525;
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.card:hover {
+    border-color: #aaaaaa;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 5%);
+}
+
+.word {
+    font-size: 32px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.translation {
+    color: #555555;
+    font-size: 22px;
+    overflow-wrap: anywhere;
+}
+
+.hint {
+    color: #999999;
+    font-size: 14px;
+}
+
+.actions {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.primaryButton,
+.secondaryButton {
+    min-width: 140px;
+    padding: 12px 20px;
+    border: 1px solid #252525;
+    border-radius: 6px;
+    font: inherit;
+    cursor: pointer;
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.primaryButton {
+    background: #252525;
+    color: #ffffff;
+}
+
+.primaryButton:hover:not(:disabled) {
+    background: #444444;
+}
+
+.secondaryButton {
+    background: #ffffff;
+    color: #252525;
+}
+
+.secondaryButton:hover:not(:disabled) {
+    background: #f3f3f3;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.message,
+.completion {
+    padding: 32px 16px;
+    text-align: center;
+}
+
+.completion h2 {
+    margin-bottom: 12px;
+}
+
+.completion p {
+    margin-bottom: 24px;
+    color: #777777;
+}
+
+.error {
+    margin-top: 16px;
+    color: #c0392b;
+    font-size: 14px;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .card {
+        min-height: 240px;
+        padding: 32px 16px;
+    }
+
+    .word {
+        font-size: 26px;
+    }
+
+    .translation {
+        font-size: 20px;
+    }
+
+    .actions {
+        flex-direction: column-reverse;
+    }
+
+    .primaryButton,
+    .secondaryButton {
+        width: 100%;
+    }
+}

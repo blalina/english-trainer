@@ -1,0 +1,47 @@
+.homePage {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 20px;
+}
+
+.homeHeader {
+    width: 100%;
+    max-width: 800px;
+    text-align: center;
+}
+
+.homeHeader h1 {
+    margin: 16px 0;
+    font-size: 42px;
+    font-weight: 700;
+}
+
+.homeHeader p {
+    margin-bottom: 32px;
+    color: #777;
+    font-size: 18px;
+}
+
+.homeButtons {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.homeButton {
+    display: inline-block;
+    padding: 13px 24px;
+    border-radius: 8px;
+    background: #222;
+    color: white;
+    text-decoration: none;
+    font-size: 16px;
+    transition: background 0.2s ease;
+}
+
+.homeButton:hover {
+    background: #444;
+}

@@ -1,0 +1,179 @@
+.dictionaryPage {
+    width: 100%;
+    max-width: 90rem;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 3rem 2.5rem;
+    color: #252525;
+}
+
+.pageHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+}
+
+.headerContent {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.eyebrow {
+    color: #777777;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1rem;
+    text-transform: uppercase;
+}
+
+.pageTitle {
+    margin: 0;
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.wordCounter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 6.875rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid #e5e5e5;
+    border-radius: 0.625rem;
+    background: #ffffff;
+}
+
+.wordCounterValue {
+    font-size: 1.75rem;
+    font-weight: 700;
+}
+
+.wordCounterLabel {
+    color: #777777;
+    font-size: 0.75rem;
+}
+
+.section {
+    margin-bottom: 2.5rem;
+}
+
+.sectionHeading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.sectionTitle {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.sectionCount {
+    color: #777777;
+    font-size: 0.8125rem;
+}
+
+.searchContainer {
+    width: 100%;
+    margin-bottom: 1.5rem;
+}
+
+.searchInput {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.8125rem 1rem;
+    border: 1px solid #dedede;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    color: #252525;
+    font: inherit;
+    transition: border-color 0.2s ease;
+}
+
+.searchInput::placeholder {
+    color: #999999;
+}
+
+.searchInput:focus {
+    outline: none;
+    border-color: #777777;
+}
+
+.errorMessage {
+    margin-bottom: 1.5rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid #e7bcbc;
+    border-radius: 0.5rem;
+    background: #fff5f5;
+    color: #a52a2a;
+    font-size: 0.875rem;
+}
+
+.loadingMessage {
+    padding: 2rem 1rem;
+    color: #777777;
+    text-align: center;
+    font-size: 0.875rem;
+}
+
+@media (max-width: 48rem) {
+    .dictionaryPage {
+        padding: 2rem 1.25rem;
+    }
+
+    .pageHeader {
+        align-items: flex-start;
+        margin-bottom: 2.25rem;
+    }
+
+    .pageTitle {
+        font-size: 1.875rem;
+    }
+
+    .wordCounter {
+        min-width: 5rem;
+        padding: 0.75rem;
+    }
+
+    .wordCounterValue {
+        font-size: 1.5rem;
+    }
+}
+
+@media (max-width: 30rem) {
+    .dictionaryPage {
+        padding: 1.5rem 1rem;
+    }
+
+    .pageHeader {
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+
+    .pageTitle {
+        font-size: 1.625rem;
+    }
+
+    .wordCounter {
+        flex-direction: row;
+        gap: 0.5rem;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .section {
+        margin-bottom: 2rem;
+    }
+
+    .sectionTitle {
+        font-size: 1.125rem;
+    }
+}

@@ -1,0 +1,89 @@
+.tableWrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e8e8e8;
+    border-radius: 0.625rem;
+    background-color: #ffffff;
+}
+
+/* Основная таблица */
+
+.dictionaryTable {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+/* Заголовки */
+
+.dictionaryTable th {
+    padding: 1rem 0.75rem;
+    border-bottom: 1px solid #e8e8e8;
+    background-color: #f8f8f8;
+    color: #777777;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.01875rem;
+    text-align: left;
+    white-space: nowrap;
+}
+
+/* Колонки */
+
+.dictionaryTable th:first-child {
+    width: 2.5rem;
+}
+
+.dictionaryTable th:nth-child(2) {
+    width: 19%;
+}
+
+.dictionaryTable th:nth-child(3) {
+    width: 19%;
+}
+
+.dictionaryTable th:nth-child(4) {
+    width: 20%;
+}
+
+.dictionaryTable th:nth-child(5) {
+    width: 12%;
+    text-align: center;
+}
+
+.dictionaryTable th:nth-child(6) {
+    width: 20%;
+}
+
+/* Ячейки */
+
+.dictionaryTable td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #eeeeee;
+    vertical-align: middle;
+}
+
+/* Последняя строка таблицы не должна иметь нижнюю границу */
+
+.dictionaryTable tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Колонка действий */
+
+.actionColumn {
+    width: 2.5rem;
+}
+
+/* Мобильная адаптация */
+
+@media (max-width: 48rem) {
+    .tableWrapper {
+        border-radius: 0.5rem;
+    }
+
+    .dictionaryTable {
+        min-width: 850px;
+    }
+}
