@@ -239,12 +239,38 @@ db.exec(`
         is_correct INTEGER NOT NULL
             CHECK (is_correct IN (0, 1)),
 
+        request_id TEXT,
+
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
         FOREIGN KEY (word_id)
             REFERENCES words(id)
             ON DELETE CASCADE
     )
+`);
+
+// Проверяем существующие столбцы learning_attempts
+const attemptColumns = db
+    .prepare("PRAGMA table_info(learning_attempts)")
+    .all() as { name: string }[];
+
+const existingAttemptColumns = new Set(
+    attemptColumns.map((column) => column.name),
+);
+
+// Добавляем request_id, если его ещё нет
+if (!existingAttemptColumns.has("request_id")) {
+    db.exec(`
+        ALTER TABLE learning_attempts
+        ADD COLUMN request_id TEXT
+    `);
+}
+
+// Создаём уникальный индекс для защиты от повторных запросов
+db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_learning_attempts_request_id
+    ON learning_attempts(request_id)
+    WHERE request_id IS NOT NULL;
 `);
 
 // Создаём индексы для ускорения запросов

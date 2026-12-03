@@ -5,6 +5,7 @@ import { DictionaryPage } from "./pages/DictionaryPage/DictionaryPage";
 import { LearningPage } from "./pages/LearningPage/LearningPage";
 import { FlashcardsPage } from "./pages/FlashcardsPage/FlashcardsPage";
 import { TranslatePage } from "./pages/TranslatePage/TranslatePage";
+import { QuickReviewPage } from "./pages/QuickReviewPage/QuickReviewPage";
 
 import { TrainerPlaceholder } from "./components/TrainerPlaceholder/TrainerPlaceholder";
 
@@ -38,7 +39,7 @@ export function App() {
 
                 <Route
                     path="/learning/quick-review"
-                    element={<TrainerPlaceholder title="Quick Review" />}
+                    element={<QuickReviewPage />}
                 />
 
                 <Route
