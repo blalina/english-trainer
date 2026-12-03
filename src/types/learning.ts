@@ -71,9 +71,11 @@ export type LearningAttemptInput = {
     wordId: number;
     trainer: Trainer;
     isCorrect: boolean;
+    requestId?: string;
 };
 
 export type LearningAttemptResponse = {
     attemptId: number;
+    duplicate: boolean;
     progress: ProgressStats;
 };

@@ -33,6 +33,11 @@ async function handleResponseError(response: Response): Promise<void> {
         case 404:
             throw new Error("Запрашиваемые данные не найдены.");
 
+        case 409:
+            throw new Error(
+                "Этот ID запроса уже использован для другой попытки.",
+            );
+
         case 500:
             throw new Error("Ошибка сервера. Попробуй ещё раз позже.");
 

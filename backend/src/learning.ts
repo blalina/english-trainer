@@ -411,6 +411,7 @@ router.post("/learning/attempts", (req, res) => {
     const wordId = Number(data.wordId);
     const trainer = data.trainer;
     const isCorrect = data.isCorrect;
+    const requestId = data.requestId;
 
     if (!Number.isInteger(wordId) || wordId <= 0) {
         res.status(400).json({
@@ -436,6 +437,19 @@ router.post("/learning/attempts", (req, res) => {
         return;
     }
 
+    if (
+        requestId !== undefined &&
+        (typeof requestId !== "string" ||
+            requestId.trim().length === 0 ||
+            requestId.length > 128)
+    ) {
+        res.status(400).json({
+            error: "INVALID_REQUEST_ID",
+            message: "Некорректный ID запроса.",
+        });
+        return;
+    }
+
     const wordExists = db
         .prepare("SELECT id FROM words WHERE id = ?")
         .get(wordId);
@@ -449,7 +463,87 @@ router.post("/learning/attempts", (req, res) => {
     }
 
     const saveAttempt = db.transaction(() => {
-        // Создаём прогресс, если его ещё нет
+        // Сначала регистрируем попытку в истории.
+        // Если request_id уже существует, новая запись не создаётся.
+        const attemptResult = db
+            .prepare(
+                `
+                INSERT INTO learning_attempts (
+                    word_id,
+                    trainer,
+                    is_correct,
+                    request_id
+                )
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT DO NOTHING
+            `,
+            )
+            .run(wordId, trainer, isCorrect ? 1 : 0, requestId ?? null);
+
+        // Если попытка уже существует, проверяем её данные.
+        if (attemptResult.changes === 0) {
+            const existingAttempt = db
+                .prepare(
+                    `
+                    SELECT
+                        id,
+                        word_id,
+                        trainer,
+                        is_correct
+                    FROM learning_attempts
+                    WHERE request_id = ?
+                `,
+                )
+                .get(requestId) as
+                | {
+                      id: number;
+                      word_id: number;
+                      trainer: string;
+                      is_correct: number;
+                  }
+                | undefined;
+
+            if (!existingAttempt) {
+                throw new Error(
+                    "Не удалось определить причину отклонения попытки.",
+                );
+            }
+
+            // Один request_id нельзя использовать для разных попыток.
+            const isSameAttempt =
+                existingAttempt.word_id === wordId &&
+                existingAttempt.trainer === trainer &&
+                existingAttempt.is_correct === (isCorrect ? 1 : 0);
+
+            if (!isSameAttempt) {
+                return {
+                    duplicate: true,
+                    conflict: true,
+                    attemptId: existingAttempt.id,
+                    progress: null,
+                };
+            }
+
+            // Возвращаем текущий прогресс, не изменяя его.
+            const existingProgress = db
+                .prepare(
+                    `
+                    SELECT *
+                    FROM word_progress
+                    WHERE word_id = ?
+                `,
+                )
+                .get(wordId);
+
+            return {
+                duplicate: true,
+                conflict: false,
+                attemptId: existingAttempt.id,
+                progress: existingProgress,
+            };
+        }
+
+        // Создаём прогресс, если его ещё нет.
         db.prepare(
             `
             INSERT OR IGNORE INTO word_progress (word_id)
@@ -599,20 +693,6 @@ router.post("/learning/attempts", (req, res) => {
             nextReviewAt = scheduledDate.date;
         }
 
-        // Сохраняем историю попыток
-        const attemptResult = db
-            .prepare(
-                `
-                INSERT INTO learning_attempts (
-                    word_id,
-                    trainer,
-                    is_correct
-                )
-                VALUES (?, ?, ?)
-            `,
-            )
-            .run(wordId, trainer, isCorrect ? 1 : 0);
-
         // Обновляем прогресс
         db.prepare(
             `
@@ -655,12 +735,27 @@ router.post("/learning/attempts", (req, res) => {
             .get(wordId);
 
         return {
+            duplicate: false,
+            conflict: false,
             attemptId: Number(attemptResult.lastInsertRowid),
             progress: updatedProgress,
         };
     });
 
     const result = saveAttempt();
+
+    if (result.conflict) {
+        res.status(409).json({
+            error: "REQUEST_ID_CONFLICT",
+            message: "Этот ID запроса уже использован для другой попытки.",
+        });
+        return;
+    }
+
+    if (result.duplicate) {
+        res.status(200).json(result);
+        return;
+    }
 
     res.status(201).json(result);
 });
