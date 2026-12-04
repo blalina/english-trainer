@@ -6,8 +6,7 @@ import { LearningPage } from "./pages/LearningPage/LearningPage";
 import { FlashcardsPage } from "./pages/FlashcardsPage/FlashcardsPage";
 import { TranslatePage } from "./pages/TranslatePage/TranslatePage";
 import { QuickReviewPage } from "./pages/QuickReviewPage/QuickReviewPage";
-
-import { TrainerPlaceholder } from "./components/TrainerPlaceholder/TrainerPlaceholder";
+import { WordBuilderPage } from "./pages/WordBuilderPage/WordBuilderPage";
 
 export function App() {
     return (
@@ -44,7 +43,7 @@ export function App() {
 
                 <Route
                     path="/learning/word-builder"
-                    element={<TrainerPlaceholder title="Word Builder" />}
+                    element={<WordBuilderPage />}
                 />
             </Routes>
         </BrowserRouter>

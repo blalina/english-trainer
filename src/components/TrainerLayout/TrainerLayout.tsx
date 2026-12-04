@@ -6,6 +6,8 @@ type TrainerLayoutProps = {
     title: string;
     currentStep?: number;
     totalSteps?: number;
+    headerActions?: ReactNode;
+    progressLabel?: string;
     children: ReactNode;
 };
 
@@ -13,6 +15,8 @@ export function TrainerLayout({
     title,
     currentStep = 0,
     totalSteps = 0,
+    headerActions,
+    progressLabel = "Progress",
     children,
 }: TrainerLayoutProps) {
     const navigate = useNavigate();
@@ -34,30 +38,38 @@ export function TrainerLayout({
                     <h1>{title}</h1>
 
                     {totalSteps > 0 && (
-                        <div className={styles.progressSection}>
-                            <div className={styles.progressInfo}>
-                                <span>Progress</span>
+                        <div className={styles.progressRow}>
+                            <div className={styles.progressSection}>
+                                <div className={styles.progressInfo}>
+                                    <span>{progressLabel}</span>
 
-                                <span>
-                                    {currentStep} / {totalSteps}
-                                </span>
-                            </div>
+                                    <span>
+                                        {currentStep} / {totalSteps}
+                                    </span>
+                                </div>
 
-                            <div
-                                className={styles.progressTrack}
-                                role="progressbar"
-                                aria-label="Training progress"
-                                aria-valuemin={0}
-                                aria-valuemax={totalSteps}
-                                aria-valuenow={Math.min(
-                                    currentStep,
-                                    totalSteps,
-                                )}>
                                 <div
-                                    className={styles.progressBar}
-                                    style={{ width: `${progress}%` }}
-                                />
+                                    className={styles.progressTrack}
+                                    role="progressbar"
+                                    aria-label="Training progress"
+                                    aria-valuemin={0}
+                                    aria-valuemax={totalSteps}
+                                    aria-valuenow={Math.min(
+                                        currentStep,
+                                        totalSteps,
+                                    )}>
+                                    <div
+                                        className={styles.progressBar}
+                                        style={{ width: `${progress}%` }}
+                                    />
+                                </div>
                             </div>
+
+                            {headerActions && (
+                                <div className={styles.headerActions}>
+                                    {headerActions}
+                                </div>
+                            )}
                         </div>
                     )}
                 </header>

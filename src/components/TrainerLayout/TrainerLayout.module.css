@@ -33,7 +33,15 @@
     font-weight: 600;
 }
 
+.progressRow {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+}
+
 .progressSection {
+    flex: 1;
     max-width: 600px;
 }
 
@@ -60,6 +68,12 @@
     transition: width 0.25s ease;
 }
 
+.headerActions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
 .content {
     width: 100%;
 }
@@ -75,5 +89,15 @@
 
     .header h1 {
         font-size: 28px;
+    }
+
+    .progressRow {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .headerActions {
+        justify-content: flex-end;
     }
 }

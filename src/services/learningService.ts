@@ -2,6 +2,7 @@ import type {
     WordProgress,
     FlashcardsSession,
     QuickReviewSession,
+    WordBuilderSession,
     LearningAttemptInput,
     LearningAttemptResponse,
 } from "../types/learning";
@@ -84,6 +85,17 @@ export async function getTranslateSession(): Promise<FlashcardsSession> {
 // Получить вопросы для текущей сессии Quick Review
 export async function getQuickReviewSession(): Promise<QuickReviewSession> {
     const response = await fetch(`${API_URL}/quick-review/session`);
+
+    if (!response.ok) {
+        await handleResponseError(response);
+    }
+
+    return response.json();
+}
+
+// Получить задания для текущей сессии Word Builder
+export async function getWordBuilderSession(): Promise<WordBuilderSession> {
+    const response = await fetch(`${API_URL}/word-builder/session`);
 
     if (!response.ok) {
         await handleResponseError(response);

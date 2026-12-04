@@ -79,3 +79,20 @@ export type LearningAttemptResponse = {
     duplicate: boolean;
     progress: ProgressStats;
 };
+
+export type WordBuilderToken = {
+    id: string;
+    text: string;
+};
+
+export type WordBuilderTask = {
+    word_id: number;
+    prompt: string;
+    correctTokens: string[];
+    availableTokens: WordBuilderToken[];
+};
+
+export type WordBuilderSession = {
+    tasks: WordBuilderTask[];
+    totalTasks: number;
+};
