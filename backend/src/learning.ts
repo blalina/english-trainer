@@ -28,10 +28,24 @@ type ProgressRow = {
     mastered_interval_index: number;
 };
 
-type QuickReviewWordRow = {
+type PracticeWordRow = {
     word_id: number;
     word: string;
     translation: string;
+    pronunciation: string | null;
+    audio_path: string | null;
+    part_of_speech: string | null;
+    status: "Learning" | "Review" | "Mastered";
+    total_attempts: number;
+    correct_answers: number;
+    incorrect_answers: number;
+    consecutive_correct: number;
+    consecutive_incorrect: number;
+    last_practiced: string | null;
+    last_result: number | null;
+    last_trainer: string | null;
+    next_review_at: string | null;
+    mastered_interval_index: number;
 };
 
 type DictionaryAnswerRow = {
@@ -48,6 +62,18 @@ type QuickReviewQuestion = {
     options: string[];
 };
 
+type WordBuilderToken = {
+    id: string;
+    text: string;
+};
+
+type WordBuilderTask = {
+    word_id: number;
+    prompt: string;
+    correctTokens: string[];
+    availableTokens: WordBuilderToken[];
+};
+
 // Интервалы повторения для Mastered
 // Индексы: 0 = 7 дней, 1 = 14 дней и т.д.
 const MASTERED_INTERVALS = [7, 14, 21, 30, 45, 60] as const;
@@ -56,6 +82,7 @@ const MASTERED_INTERVALS = [7, 14, 21, 30, 45, 60] as const;
 const MAX_SESSION_WORDS = 20;
 const MAX_NEW_WORDS = 5;
 const MAX_QUICK_REVIEW_WORDS = 100;
+const MAX_WORD_BUILDER_TASKS = 10;
 
 // Перемешать массив
 function shuffleArray<T>(items: T[]): T[] {
@@ -70,7 +97,7 @@ function shuffleArray<T>(items: T[]): T[] {
     return shuffled;
 }
 
-// Получить общую подборку слов для учебной сессии
+// Получить общую подборку слов для Flashcards
 function getLearningSession() {
     // Сначала выбираем слова Learning и слова Review/Mastered,
     // для которых уже наступило время повторения.
@@ -173,41 +200,173 @@ function getLearningSession() {
     };
 }
 
+// Получить слова для тренажёров повторения.
+// New исключаются.
+// Сначала идут слова с наступившим сроком повторения:
+// Learning -> Review -> Mastered.
+// Если задан лимит, оставшиеся места заполняются словами
+// с будущей датой повторения — от давно практиковавшихся к недавно.
+function getPracticeWords(limit: number | null): PracticeWordRow[] {
+    const query = db.prepare(
+        `
+        SELECT
+            w.id AS word_id,
+            w.word,
+            w.translation,
+            w.pronunciation,
+            w.audio_path,
+            w.part_of_speech,
+
+            p.status,
+            p.total_attempts,
+            p.correct_answers,
+            p.incorrect_answers,
+            p.consecutive_correct,
+            p.consecutive_incorrect,
+            p.last_practiced,
+            p.last_result,
+            p.last_trainer,
+            p.next_review_at,
+            p.mastered_interval_index
+
+        FROM words w
+        JOIN word_progress p ON p.word_id = w.id
+
+        WHERE p.status IN ('Learning', 'Review', 'Mastered')
+
+        ORDER BY
+            CASE
+                WHEN p.next_review_at IS NULL
+                    OR p.next_review_at <= CURRENT_TIMESTAMP
+                THEN 0
+                ELSE 1
+            END ASC,
+
+            CASE
+                WHEN p.next_review_at IS NULL
+                    OR p.next_review_at <= CURRENT_TIMESTAMP
+                THEN
+                    CASE p.status
+                        WHEN 'Learning' THEN 1
+                        WHEN 'Review' THEN 2
+                        WHEN 'Mastered' THEN 3
+                    END
+                ELSE 0
+            END ASC,
+
+            CASE
+                WHEN p.next_review_at > CURRENT_TIMESTAMP
+                THEN p.last_practiced
+                ELSE NULL
+            END ASC,
+
+            w.id ASC
+
+        ${limit === null ? "" : "LIMIT ?"}
+    `,
+    );
+
+    const rows = limit === null ? query.all() : query.all(limit);
+
+    return rows as PracticeWordRow[];
+}
+
+// Разбить английскую фразу на слова и знаки препинания.
+// Апострофы и дефисы внутри слов сохраняются.
+function tokenizePhrase(phrase: string): string[] {
+    return (
+        phrase.match(
+            /[\p{L}\p{N}]+(?:['\u2019-][\p{L}\p{N}]+)*|[^\s\p{L}\p{N}]/gu,
+        ) ?? []
+    );
+}
+
+// Проверить, является ли токен словом, а не знаком препинания.
+function isWordToken(token: string): boolean {
+    return /^[\p{L}\p{N}]+(?:['\u2019-][\p{L}\p{N}]+)*$/u.test(token);
+}
+
+// Получить сессию Word Builder
+function getWordBuilderSession() {
+    const studiedWords = getPracticeWords(null);
+
+    // Оставляем только выражения минимум из трёх слов.
+    // Знаки препинания в минимальное количество слов не входят.
+    const eligibleExpressions = studiedWords
+        .map((word) => ({
+            ...word,
+            tokens: tokenizePhrase(word.word),
+        }))
+        .filter((word) => word.tokens.filter(isWordToken).length >= 3)
+        .slice(0, MAX_WORD_BUILDER_TASKS);
+
+    const tasks: WordBuilderTask[] = eligibleExpressions.map((expression) => {
+        const targetTokens = expression.tokens;
+
+        // Пунктуация тоже занимает отдельную плитку.
+        // Общее количество плиток до добавления отвлекающих слов — targetTokens.length.
+        const distractorCount = Math.max(0, 5 - targetTokens.length);
+
+        // Источник отвлекающих слов — другие изученные записи словаря.
+        const distractorPool = studiedWords
+            .filter((word) => word.word_id !== expression.word_id)
+            .flatMap((word) => tokenizePhrase(word.word))
+            .filter(isWordToken);
+
+        // Если других изученных записей нет,
+        // разрешаем использовать слова самого выражения.
+        const availableDistractorPool =
+            distractorPool.length > 0
+                ? distractorPool
+                : targetTokens.filter(isWordToken);
+
+        // Выбираем с возвращением:
+        // повторяющиеся отвлекающие слова разрешены.
+        const distractors: string[] = [];
+
+        for (let i = 0; i < distractorCount; i++) {
+            if (availableDistractorPool.length === 0) {
+                break;
+            }
+
+            const randomIndex = Math.floor(
+                Math.random() * availableDistractorPool.length,
+            );
+
+            distractors.push(availableDistractorPool[randomIndex]);
+        }
+
+        const availableTokens: WordBuilderToken[] = [
+            ...targetTokens.map((token, index) => ({
+                id: `${expression.word_id}-target-${index}`,
+                text: token,
+            })),
+            ...distractors.map((token, index) => ({
+                id: `${expression.word_id}-distractor-${index}`,
+                text: token,
+            })),
+        ];
+
+        return {
+            word_id: expression.word_id,
+            prompt: expression.translation,
+            correctTokens: targetTokens,
+            availableTokens: shuffleArray(availableTokens),
+        };
+    });
+
+    return {
+        tasks: shuffleArray(tasks),
+        totalTasks: tasks.length,
+    };
+}
+
 // Получить подборку вопросов для Quick Review
 function getQuickReviewSession() {
-    // Получаем только слова, которые уже изучаются или повторяются.
-    // New не включаем.
-    const eligibleWords = db
-        .prepare(
-            `
-            SELECT
-                w.id AS word_id,
-                w.word,
-                w.translation
-
-            FROM words w
-            JOIN word_progress p ON p.word_id = w.id
-
-            WHERE
-                p.status = 'Learning'
-                OR (
-                    p.status IN ('Review', 'Mastered')
-                    AND (
-                        p.next_review_at IS NULL
-                        OR p.next_review_at <= CURRENT_TIMESTAMP
-                    )
-                )
-
-            ORDER BY
-                CASE p.status
-                    WHEN 'Learning' THEN 1
-                    WHEN 'Review' THEN 2
-                    WHEN 'Mastered' THEN 3
-                END,
-                w.id ASC
-        `,
-        )
-        .all() as QuickReviewWordRow[];
+    // Получаем все подходящие изученные слова в порядке приоритета.
+    // Ограничение в 100 применяется после формирования вопросов,
+    // чтобы пропущенные слова не уменьшали размер сессии преждевременно.
+    const eligibleWords = getPracticeWords(null);
 
     // Получаем весь словарь для формирования неправильных вариантов.
     const dictionaryWords = db
@@ -271,7 +430,7 @@ function getQuickReviewSession() {
         ];
 
         // Если трёх уникальных неправильных вариантов нет,
-        // пропускаем это слово.
+        // пропускаем это слово и проверяем следующее.
         if (uniqueCandidates.length < 3) {
             continue;
         }
@@ -386,12 +545,24 @@ router.get("/learning/flashcards/session", (_req, res) => {
 
 // Получить слова для текущей сессии Translate
 router.get("/learning/translate/session", (_req, res) => {
-    res.json(getLearningSession());
+    const totalResult = db
+        .prepare("SELECT COUNT(*) AS total FROM words")
+        .get() as { total: number };
+
+    res.json({
+        words: getPracticeWords(MAX_SESSION_WORDS),
+        totalWords: totalResult.total,
+    });
 });
 
 // Получить вопросы для текущей сессии Quick Review
 router.get("/learning/quick-review/session", (_req, res) => {
     res.json(getQuickReviewSession());
+});
+
+// Получить задания для текущей сессии Word Builder
+router.get("/learning/word-builder/session", (_req, res) => {
+    res.json(getWordBuilderSession());
 });
 
 // Записать результат одной учебной попытки

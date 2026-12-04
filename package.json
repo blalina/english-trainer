@@ -8,6 +8,7 @@
     "dev:full": "concurrently -k \"vite\" \"tsx watch backend/src/server.ts\"",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "typecheck:backend": "tsc --project backend/tsconfig.json",
     "preview": "vite preview"
   },
   "dependencies": {
