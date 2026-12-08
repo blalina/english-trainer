@@ -1,47 +1,171 @@
 .homePage {
+    width: 100%;
     min-height: 100vh;
+    min-height: 100svh;
     display: flex;
-    justify-content: center;
     align-items: center;
-    padding: 40px 20px;
+    justify-content: center;
+    padding: clamp(2rem, 6vw, 5rem) 1.5rem;
+}
+
+.homeContent {
+    width: 100%;
+    max-width: 76rem;
+    margin: 0 auto;
 }
 
 .homeHeader {
-    width: 100%;
-    max-width: 800px;
-    text-align: center;
+    max-width: 54rem;
+    margin-bottom: clamp(2.5rem, 5vw, 4rem);
 }
 
-.homeHeader h1 {
-    margin: 16px 0;
-    font-size: 42px;
+.eyebrow {
+    display: block;
+    margin-bottom: 1.5rem;
+    color: #777f90;
+    font-size: 0.75rem;
     font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
 }
 
-.homeHeader p {
-    margin-bottom: 32px;
-    color: #777;
-    font-size: 18px;
+.homeTitle {
+    margin: 0;
+    color: #242832;
+    font-size: clamp(4rem, 9vw, 7.5rem);
+    font-weight: 750;
+    line-height: 0.98;
+    letter-spacing: -0.055em;
 }
 
-.homeButtons {
+.homeTitle span {
+    display: block;
+}
+
+.homeDescription {
+    max-width: 32rem;
+    margin-top: 1.75rem;
+    color: #777f90;
+    font-size: clamp(1rem, 1.5vw, 1.125rem);
+    line-height: 1.7;
+}
+
+.homeCards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.homeCard {
+    position: relative;
     display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 16px;
-}
-
-.homeButton {
-    display: inline-block;
-    padding: 13px 24px;
-    border-radius: 8px;
-    background: #222;
-    color: white;
+    min-height: 13rem;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 2rem;
+    border: 1px solid #e6e8ed;
+    border-radius: 1rem;
+    background: #ffffff;
+    color: #242832;
     text-decoration: none;
-    font-size: 16px;
-    transition: background 0.2s ease;
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
-.homeButton:hover {
-    background: #444;
+.homeCard:hover {
+    transform: translateY(-0.2rem);
+    border-color: #cdd1da;
+    box-shadow: 0 0.75rem 2rem rgba(36, 40, 50, 0.06);
+}
+
+.homeCard:focus-visible {
+    outline: 2px solid #5369c9;
+    outline-offset: 4px;
+}
+
+.cardContent {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+}
+
+.cardTitle {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+}
+
+.cardDescription {
+    max-width: 22rem;
+    color: #777f90;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+}
+
+.cardArrow {
+    flex-shrink: 0;
+    color: #777f90;
+    font-size: 1.5rem;
+    line-height: 1;
+    transition:
+        transform 0.2s ease,
+        color 0.2s ease;
+}
+
+.homeCard:hover .cardArrow {
+    transform: translate(0.15rem, -0.15rem);
+    color: #242832;
+}
+
+@media (max-width: 48rem) {
+    .homeContent {
+        max-width: 38rem;
+    }
+
+    .homeCards {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .homeCard {
+        min-height: 10rem;
+        padding: 1.5rem;
+    }
+}
+
+@media (max-width: 30rem) {
+    .homePage {
+        padding: 2.5rem 1rem;
+    }
+
+    .homeHeader {
+        margin-bottom: 2.5rem;
+    }
+
+    .eyebrow {
+        margin-bottom: 1.25rem;
+        font-size: 0.6875rem;
+    }
+
+    .homeTitle {
+        font-size: clamp(3.5rem, 16vw, 4.5rem);
+    }
+
+    .homeDescription {
+        margin-top: 1.25rem;
+        font-size: 0.9375rem;
+    }
+
+    .homeCard {
+        min-height: 9rem;
+        padding: 1.25rem;
+    }
+
+    .cardTitle {
+        font-size: 1.25rem;
+    }
 }

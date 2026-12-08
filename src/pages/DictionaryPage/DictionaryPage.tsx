@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { DictionaryTable } from "../../components/DictionaryTable/DictionaryTable";
 
@@ -108,6 +109,12 @@ export function DictionaryPage() {
 
     return (
         <main className={styles.dictionaryPage}>
+            <Link
+                to="/"
+                className={styles.backButton}>
+                ← Home
+            </Link>
+
             <header className={styles.pageHeader}>
                 <div className={styles.headerContent}>
                     <span className={styles.eyebrow}>
