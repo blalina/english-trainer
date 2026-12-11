@@ -143,8 +143,7 @@ export function FlashcardsPage() {
                     <div className={styles.completion}>
                         <h2>You're all caught up!</h2>
                         <p>
-                            There are no words due for review right now. Come
-                            back later.
+                            There are no words waiting for practice right now.
                         </p>
 
                         <button

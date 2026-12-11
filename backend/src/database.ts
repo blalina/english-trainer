@@ -80,6 +80,9 @@ db.exec(`
         mastered_interval_index INTEGER NOT NULL DEFAULT 0
             CHECK (mastered_interval_index BETWEEN 0 AND 5),
 
+        flashcards_repeat_pending INTEGER NOT NULL DEFAULT 0
+            CHECK (flashcards_repeat_pending IN (0, 1)),
+
         FOREIGN KEY (word_id)
             REFERENCES words(id)
             ON DELETE CASCADE
@@ -95,7 +98,7 @@ const existingProgressColumns = new Set(
     progressColumns.map((column) => column.name),
 );
 
-// Добавляем столбцы расписания повторений
+// Добавляем столбцы расписания повторений и Flashcards
 const progressMigrations = [
     {
         name: "next_review_at",
@@ -106,6 +109,12 @@ const progressMigrations = [
         sql: `ALTER TABLE word_progress
               ADD COLUMN mastered_interval_index INTEGER NOT NULL DEFAULT 0
               CHECK (mastered_interval_index BETWEEN 0 AND 5)`,
+    },
+    {
+        name: "flashcards_repeat_pending",
+        sql: `ALTER TABLE word_progress
+              ADD COLUMN flashcards_repeat_pending INTEGER NOT NULL DEFAULT 0
+              CHECK (flashcards_repeat_pending IN (0, 1))`,
     },
 ];
 
@@ -158,6 +167,9 @@ if (!hasUpdatedIntervalConstraint) {
                 mastered_interval_index INTEGER NOT NULL DEFAULT 0
                     CHECK (mastered_interval_index BETWEEN 0 AND 5),
 
+                flashcards_repeat_pending INTEGER NOT NULL DEFAULT 0
+                    CHECK (flashcards_repeat_pending IN (0, 1)),
+
                 FOREIGN KEY (word_id)
                     REFERENCES words(id)
                     ON DELETE CASCADE
@@ -178,7 +190,8 @@ if (!hasUpdatedIntervalConstraint) {
                 last_result,
                 last_trainer,
                 next_review_at,
-                mastered_interval_index
+                mastered_interval_index,
+                flashcards_repeat_pending
             )
             SELECT
                 word_id,
@@ -192,7 +205,8 @@ if (!hasUpdatedIntervalConstraint) {
                 last_result,
                 last_trainer,
                 next_review_at,
-                mastered_interval_index
+                mastered_interval_index,
+                flashcards_repeat_pending
             FROM word_progress
         `);
 
@@ -286,6 +300,9 @@ db.exec(`
 
     CREATE INDEX IF NOT EXISTS idx_word_progress_review
     ON word_progress(status, next_review_at);
+
+    CREATE INDEX IF NOT EXISTS idx_word_progress_flashcards_repeat
+    ON word_progress(flashcards_repeat_pending);
 `);
 
 // Создаём начальный прогресс для всех существующих слов
