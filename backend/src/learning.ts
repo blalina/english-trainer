@@ -26,6 +26,7 @@ type ProgressRow = {
     last_trainer: string | null;
     next_review_at: string | null;
     mastered_interval_index: number;
+    flashcards_repeat_pending: number;
 };
 
 type PracticeWordRow = {
@@ -97,11 +98,14 @@ function shuffleArray<T>(items: T[]): T[] {
     return shuffled;
 }
 
-// Получить общую подборку слов для Flashcards
+// Получить сессию Flashcards.
+//
+// Сначала выбираем слова, ожидающие обязательного повтора.
+// Затем добавляем не более 5 новых слов, если в сессии осталось свободное место.
+//
+// Learning, Review и Mastered без флага повтора в Flashcards не включаются.
 function getLearningSession() {
-    // Сначала выбираем слова Learning и слова Review/Mastered,
-    // для которых уже наступило время повторения.
-    const dueWords = db
+    const repeatWords = db
         .prepare(
             `
             SELECT
@@ -127,23 +131,9 @@ function getLearningSession() {
             FROM words w
             JOIN word_progress p ON p.word_id = w.id
 
-            WHERE
-                p.status = 'Learning'
-                OR (
-                    p.status IN ('Review', 'Mastered')
-                    AND (
-                        p.next_review_at IS NULL
-                        OR p.next_review_at <= CURRENT_TIMESTAMP
-                    )
-                )
+            WHERE p.flashcards_repeat_pending = 1
 
-            ORDER BY
-                CASE p.status
-                    WHEN 'Learning' THEN 1
-                    WHEN 'Review' THEN 2
-                    WHEN 'Mastered' THEN 3
-                END,
-                w.id ASC
+            ORDER BY RANDOM()
 
             LIMIT ?
         `,
@@ -152,7 +142,7 @@ function getLearningSession() {
 
     // Новые слова добавляются только на оставшиеся места.
     // При этом за одну сессию можно взять не более 5 новых слов.
-    const remainingSlots = Math.max(0, MAX_SESSION_WORDS - dueWords.length);
+    const remainingSlots = Math.max(0, MAX_SESSION_WORDS - repeatWords.length);
 
     const newWordsLimit = Math.min(MAX_NEW_WORDS, remainingSlots);
 
@@ -185,6 +175,7 @@ function getLearningSession() {
             WHERE p.status = 'New'
 
             ORDER BY w.id ASC
+
             LIMIT ?
         `,
         )
@@ -195,7 +186,7 @@ function getLearningSession() {
         .get() as { total: number };
 
     return {
-        words: [...dueWords, ...newWords],
+        words: [...repeatWords, ...newWords],
         totalWords: totalResult.total,
     };
 }
@@ -745,6 +736,14 @@ router.post("/learning/attempts", (req, res) => {
         let nextReviewAt = current.next_review_at;
         let masteredIntervalIndex = current.mastered_interval_index;
 
+        // Флаг обязательного повтора используется только Flashcards.
+        // Остальные тренажёры его не меняют.
+        let flashcardsRepeatPending = current.flashcards_repeat_pending;
+
+        if (trainer === "flashcards") {
+            flashcardsRepeatPending = isCorrect ? 0 : 1;
+        }
+
         let enteredMastered = false;
 
         // New -> Learning
@@ -879,7 +878,8 @@ router.post("/learning/attempts", (req, res) => {
                 last_result = ?,
                 last_trainer = ?,
                 next_review_at = ?,
-                mastered_interval_index = ?
+                mastered_interval_index = ?,
+                flashcards_repeat_pending = ?
             WHERE word_id = ?
         `,
         ).run(
@@ -892,6 +892,7 @@ router.post("/learning/attempts", (req, res) => {
             trainer,
             nextReviewAt,
             masteredIntervalIndex,
+            flashcardsRepeatPending,
             wordId,
         );
 
