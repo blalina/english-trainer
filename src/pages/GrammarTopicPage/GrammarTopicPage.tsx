@@ -1,60 +1,53 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 
 import { TrainerLayout } from "../../components/TrainerLayout/TrainerLayout";
-import { getGrammarTopic } from "../../services/grammarService";
 import { GrammarTopicContent } from "../../components/Grammar/GrammarTopicContent";
-import type { GrammarTopic } from "../../types/grammar";
+import { GrammarTopicForm } from "../../components/Grammar/GrammarTopicForm";
+import { ConfirmDialog } from "../../components/common/ConfirmDialog";
+import { useGrammarTopic } from "../../hooks/useGrammarTopic";
+
+import type { GrammarTopicInput } from "../../types/grammar";
 
 import styles from "./GrammarTopicPage.module.css";
 
 export function GrammarTopicPage() {
     const { id } = useParams<{ id: string }>();
+    const navigate = useNavigate();
 
-    const [topic, setTopic] = useState<GrammarTopic | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const topicId = id ? Number(id) : null;
 
-    useEffect(() => {
-        let isActive = true;
+    const {
+        topic,
+        isLoading,
+        isSaving,
+        isDeleting,
+        error,
+        saveTopic,
+        deleteTopic,
+    } = useGrammarTopic(topicId);
 
-        async function loadTopic() {
-            const topicId = Number(id);
+    const [isEditing, setIsEditing] = useState(false);
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-            if (!id || !Number.isInteger(topicId) || topicId <= 0) {
-                setError("Invalid grammar topic ID.");
-                setIsLoading(false);
-                return;
-            }
+    async function handleSave(input: GrammarTopicInput): Promise<boolean> {
+        const isSaved = await saveTopic(input);
 
-            try {
-                const result = await getGrammarTopic(topicId);
-
-                if (isActive) {
-                    setTopic(result);
-                    setError(null);
-                }
-            } catch (error) {
-                if (isActive) {
-                    setError(
-                        error instanceof Error
-                            ? error.message
-                            : "Failed to load grammar topic.",
-                    );
-                }
-            } finally {
-                if (isActive) {
-                    setIsLoading(false);
-                }
-            }
+        if (isSaved) {
+            setIsEditing(false);
         }
 
-        void loadTopic();
+        return isSaved;
+    }
 
-        return () => {
-            isActive = false;
-        };
-    }, [id]);
+    async function handleConfirmDelete() {
+        const isDeleted = await deleteTopic();
+
+        if (isDeleted) {
+            setIsDeleteDialogOpen(false);
+            navigate("/grammar");
+        }
+    }
 
     if (isLoading) {
         return (
@@ -67,7 +60,7 @@ export function GrammarTopicPage() {
         );
     }
 
-    if (error || !topic) {
+    if (!topic) {
         return (
             <TrainerLayout
                 title="Grammar"
@@ -87,19 +80,77 @@ export function GrammarTopicPage() {
             title={topic.title}
             backTo="/grammar"
             backLabel="← Grammar">
-            <article className={styles.lesson}>
-                <header className={styles.lessonHeader}>
-                    <span className={styles.level}>{topic.level}</span>
+            <section className={styles.page}>
+                {error && (
+                    <div
+                        className={styles.error}
+                        role="alert">
+                        {error}
+                    </div>
+                )}
 
-                    {topic.description && (
-                        <p className={styles.description}>
-                            {topic.description}
-                        </p>
-                    )}
-                </header>
+                {isEditing ? (
+                    <GrammarTopicForm
+                        key={topic.id}
+                        mode="edit"
+                        initialValues={{
+                            title: topic.title,
+                            level: topic.level,
+                            description: topic.description,
+                            content: topic.content,
+                        }}
+                        isSaving={isSaving}
+                        onSubmit={handleSave}
+                        onCancel={() => setIsEditing(false)}
+                    />
+                ) : (
+                    <>
+                        <div className={styles.actions}>
+                            <button
+                                type="button"
+                                className={styles.editButton}
+                                onClick={() => setIsEditing(true)}>
+                                Edit topic
+                            </button>
 
-                <GrammarTopicContent blocks={topic.content} />
-            </article>
+                            <button
+                                type="button"
+                                className={styles.deleteButton}
+                                onClick={() => setIsDeleteDialogOpen(true)}>
+                                Delete topic
+                            </button>
+                        </div>
+
+                        <article className={styles.lesson}>
+                            <header className={styles.lessonHeader}>
+                                <span className={styles.level}>
+                                    {topic.level}
+                                </span>
+
+                                {topic.description && (
+                                    <p className={styles.description}>
+                                        {topic.description}
+                                    </p>
+                                )}
+                            </header>
+
+                            <GrammarTopicContent blocks={topic.content} />
+                        </article>
+                    </>
+                )}
+            </section>
+
+            {isDeleteDialogOpen && (
+                <ConfirmDialog
+                    title="Delete grammar topic?"
+                    description={`Are you sure you want to delete "${topic.title}"? This action cannot be undone.`}
+                    confirmText="Delete topic"
+                    isLoading={isDeleting}
+                    error={error}
+                    onConfirm={handleConfirmDelete}
+                    onCancel={() => setIsDeleteDialogOpen(false)}
+                />
+            )}
         </TrainerLayout>
     );
 }

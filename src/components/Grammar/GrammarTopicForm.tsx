@@ -16,17 +16,27 @@ type GrammarTopicFormProps = {
     isSaving: boolean;
     onSubmit: (input: GrammarTopicInput) => Promise<boolean>;
     onCancel: () => void;
+    initialValues?: GrammarTopicInput;
+    mode?: "create" | "edit";
 };
 
 export function GrammarTopicForm({
     isSaving,
     onSubmit,
     onCancel,
+    initialValues,
+    mode = "create",
 }: GrammarTopicFormProps) {
-    const [title, setTitle] = useState("");
-    const [level, setLevel] = useState<GrammarLevel>("B2");
-    const [description, setDescription] = useState("");
-    const [content, setContent] = useState<GrammarContentBlock[]>([]);
+    const [title, setTitle] = useState(initialValues?.title ?? "");
+    const [level, setLevel] = useState<GrammarLevel>(
+        initialValues?.level ?? "B2",
+    );
+    const [description, setDescription] = useState(
+        initialValues?.description ?? "",
+    );
+    const [content, setContent] = useState<GrammarContentBlock[]>(
+        initialValues?.content ?? [],
+    );
 
     async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -38,24 +48,25 @@ export function GrammarTopicForm({
             content,
         };
 
-        const isCreated = await onSubmit(input);
-
-        if (isCreated) {
-            setTitle("");
-            setLevel("B2");
-            setDescription("");
-            setContent([]);
-        }
+        await onSubmit(input);
     }
+
+    const isEditing = mode === "edit";
 
     return (
         <form
             className={styles.form}
             onSubmit={handleSubmit}>
             <div className={styles.formHeader}>
-                <h2>New grammar topic</h2>
+                <h2>
+                    {isEditing ? "Edit grammar topic" : "New grammar topic"}
+                </h2>
 
-                <p>Add a topic and build your lesson content.</p>
+                <p>
+                    {isEditing
+                        ? "Update your topic and lesson content."
+                        : "Add a topic and build your lesson content."}
+                </p>
             </div>
 
             <div className={styles.field}>
@@ -116,7 +127,11 @@ export function GrammarTopicForm({
                 <button
                     type="submit"
                     disabled={isSaving || !title.trim()}>
-                    {isSaving ? "Saving..." : "Save topic"}
+                    {isSaving
+                        ? "Saving..."
+                        : isEditing
+                          ? "Save changes"
+                          : "Save topic"}
                 </button>
 
                 <button
