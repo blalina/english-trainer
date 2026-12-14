@@ -1,12 +1,14 @@
 import express from "express";
 import db from "./database.js";
 import learningRouter from "./learning.js";
+import grammarRouter from "./grammar.js";
 
 const app = express();
 const PORT = 3000;
 
 app.use(express.json());
 app.use("/api", learningRouter);
+app.use("/api/grammar", grammarRouter);
 
 // Тип записи в нашей базе
 interface Word {
