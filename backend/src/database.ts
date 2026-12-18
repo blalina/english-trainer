@@ -280,6 +280,31 @@ if (!existingAttemptColumns.has("request_id")) {
     `);
 }
 
+// Создаём таблицу тем по грамматике
+db.exec(`
+    CREATE TABLE IF NOT EXISTS grammar_topics (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+        title TEXT NOT NULL,
+
+        level TEXT NOT NULL
+            CHECK (level IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')),
+
+        description TEXT,
+
+        content_json TEXT NOT NULL DEFAULT '[]',
+
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+`);
+
+// Индекс для сортировки тем по дате изменения
+db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_grammar_topics_updated_at
+    ON grammar_topics(updated_at);
+`);
+
 // Создаём уникальный индекс для защиты от повторных запросов
 db.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS idx_learning_attempts_request_id

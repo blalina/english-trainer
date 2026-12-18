@@ -8,6 +8,8 @@ type TrainerLayoutProps = {
     totalSteps?: number;
     headerActions?: ReactNode;
     progressLabel?: string;
+    backTo?: string;
+    backLabel?: string;
     children: ReactNode;
 };
 
@@ -17,6 +19,8 @@ export function TrainerLayout({
     totalSteps = 0,
     headerActions,
     progressLabel = "Progress",
+    backTo = "/learning",
+    backLabel = "← Learning",
     children,
 }: TrainerLayoutProps) {
     const navigate = useNavigate();
@@ -29,8 +33,8 @@ export function TrainerLayout({
             <button
                 type="button"
                 className={styles.backButton}
-                onClick={() => navigate("/learning")}>
-                ← Learning
+                onClick={() => navigate(backTo)}>
+                {backLabel}
             </button>
 
             <section className={styles.trainer}>

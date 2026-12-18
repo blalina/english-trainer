@@ -7,6 +7,8 @@ import { FlashcardsPage } from "./pages/FlashcardsPage/FlashcardsPage";
 import { TranslatePage } from "./pages/TranslatePage/TranslatePage";
 import { QuickReviewPage } from "./pages/QuickReviewPage/QuickReviewPage";
 import { WordBuilderPage } from "./pages/WordBuilderPage/WordBuilderPage";
+import { GrammarPage } from "./pages/GrammarPage/GrammarPage";
+import { GrammarTopicPage } from "./pages/GrammarTopicPage/GrammarTopicPage";
 
 export function App() {
     return (
@@ -21,6 +23,17 @@ export function App() {
                     path="/dictionary"
                     element={<DictionaryPage />}
                 />
+
+                <Route
+                    path="/grammar"
+                    element={<GrammarPage />}
+                />
+
+                <Route
+                    path="/grammar/:id"
+                    element={<GrammarTopicPage />}
+                />
+
                 <Route
                     path="/learning"
                     element={<LearningPage />}

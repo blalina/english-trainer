@@ -9,6 +9,12 @@ const sections = [
         path: "/dictionary",
     },
     {
+        id: "grammar",
+        title: "Grammar",
+        description: "Study grammar topics and practise using them.",
+        path: "/grammar",
+    },
+    {
         id: "learning",
         title: "Learning",
         description: "Practise words and build your English skills.",

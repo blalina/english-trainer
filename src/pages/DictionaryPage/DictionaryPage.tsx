@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { DictionaryTable } from "../../components/DictionaryTable/DictionaryTable";
+import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 
 import {
     getWords,
@@ -20,6 +21,10 @@ export function DictionaryPage() {
     const [error, setError] = useState("");
     const [searchQuery, setSearchQuery] = useState("");
     const [adding, setAdding] = useState(false);
+
+    const [selectedWord, setSelectedWord] = useState<Word | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
 
     // Загрузка слов при открытии страницы
     useEffect(() => {
@@ -76,24 +81,37 @@ export function DictionaryPage() {
         }
     }
 
-    // Удаление слова
-    async function handleDelete(id: number): Promise<void> {
-        const confirmed = window.confirm(
-            "Ты действительно хочешь удалить это слово?",
-        );
+    // Открытие окна подтверждения удаления
+    function handleDelete(id: number) {
+        const word = words.find((item) => item.id === id);
 
-        if (!confirmed) return;
+        if (word) {
+            setDeleteError(null);
+            setSelectedWord(word);
+        }
+    }
 
-        setError("");
+    // Подтверждение удаления слова
+    async function handleConfirmDelete() {
+        if (!selectedWord) return;
+
+        const wordId = selectedWord.id;
+
+        setIsDeleting(true);
+        setDeleteError(null);
 
         try {
-            await removeWord(id);
+            await removeWord(wordId);
 
             setWords((currentWords) =>
-                currentWords.filter((word) => word.id !== id),
+                currentWords.filter((word) => word.id !== wordId),
             );
+
+            setSelectedWord(null);
         } catch {
-            setError("Не удалось удалить слово.");
+            setDeleteError("Не удалось удалить слово.");
+        } finally {
+            setIsDeleting(false);
         }
     }
 
@@ -173,6 +191,19 @@ export function DictionaryPage() {
                     />
                 )}
             </section>
+
+            {selectedWord && (
+                <ConfirmDialog
+                    title="Удалить слово?"
+                    description={`Ты действительно хочешь удалить слово "${selectedWord.word}"? Это действие нельзя отменить.`}
+                    confirmText="Удалить слово"
+                    cancelText="Отмена"
+                    isLoading={isDeleting}
+                    error={deleteError}
+                    onConfirm={handleConfirmDelete}
+                    onCancel={() => setSelectedWord(null)}
+                />
+            )}
         </main>
     );
 }
