@@ -1,0 +1,240 @@
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.sectionHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sectionHeader h4 {
+    margin: 0 0 5px;
+    font-size: 16px;
+    font-weight: 650;
+}
+
+.hint {
+    color: #777f90;
+    font-size: 13px;
+}
+
+.count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 12px;
+    background: #e9ebf1;
+    color: #596174;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.emptyState {
+    padding: 24px;
+    border: 1px dashed #d8dce5;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.emptyState strong {
+    font-size: 14px;
+}
+
+.emptyState p {
+    margin: 6px 0 0;
+    color: #777f90;
+    font-size: 13px;
+}
+
+.blocks {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.exercise {
+    min-width: 0;
+    border: 1px solid #e1e4eb;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.exerciseHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 16px;
+    border-bottom: 1px solid #e9ebf0;
+    background: #f9fafc;
+    border-radius: 10px 10px 0 0;
+}
+
+.exerciseHeader strong {
+    font-size: 14px;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.actions button {
+    min-width: 30px;
+    min-height: 30px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #eef0f5;
+    color: #42495a;
+    cursor: pointer;
+}
+
+.actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+.exerciseBody {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px;
+}
+
+.item {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid #e9ebf0;
+    border-radius: 8px;
+    background: #fafbfc;
+}
+
+.itemHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.itemHeader strong {
+    font-size: 13px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.field label {
+    color: #42495a;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.field input,
+.field textarea,
+.field select {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #dfe2e8;
+    border-radius: 7px;
+    background: #fff;
+    color: #242832;
+    font: inherit;
+    font-size: 13px;
+}
+
+.field textarea {
+    resize: vertical;
+    line-height: 1.6;
+}
+
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+    outline: none;
+    border-color: #6479d8;
+    box-shadow: 0 0 0 3px rgba(100, 121, 216, 0.12);
+}
+
+.optionRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.optionRow span {
+    flex-shrink: 0;
+    width: 20px;
+    color: #777f90;
+    font-size: 13px;
+}
+
+.addOptions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.addButton {
+    align-self: flex-start;
+    padding: 8px 12px;
+    border: 1px solid #d7dbe6;
+    border-radius: 8px;
+    background: #f5f6f9;
+    color: #343b4a;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.addButton:hover {
+    background: #e9ebf1;
+    border-color: #c3c9d8;
+}
+
+.removeButton {
+    padding: 5px 8px;
+    background: transparent;
+    color: #a43d38;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.removeButton:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+@media (max-width: 600px) {
+    .exerciseHeader {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .actions {
+        align-self: flex-end;
+    }
+
+    .exerciseBody {
+        padding: 14px;
+    }
+
+    .item {
+        padding: 12px;
+    }
+}

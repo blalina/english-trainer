@@ -6,7 +6,7 @@ import {
     removeGrammarTopic,
 } from "../services/grammarService";
 
-import type { GrammarTopic, GrammarTopicInput } from "../types/grammar";
+import type { GrammarTopic, GrammarTopicUpdate } from "../types/grammar";
 
 function getErrorMessage(error: unknown): string {
     return error instanceof Error
@@ -14,69 +14,99 @@ function getErrorMessage(error: unknown): string {
         : "Something went wrong. Please try again.";
 }
 
+function isValidTopicId(topicId: number | null): topicId is number {
+    return topicId !== null && Number.isInteger(topicId) && topicId > 0;
+}
+
+type FetchState = {
+    topicId: number | null;
+    topic: GrammarTopic | null;
+    error: string | null;
+};
+
+type ActionErrorState = {
+    topicId: number | null;
+    error: string | null;
+};
+
 export function useGrammarTopic(topicId: number | null) {
-    const [topic, setTopic] = useState<GrammarTopic | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const [fetchState, setFetchState] = useState<FetchState>({
+        topicId: null,
+        topic: null,
+        error: null,
+    });
+
     const [isSaving, setIsSaving] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+
+    const [actionErrorState, setActionErrorState] = useState<ActionErrorState>({
+        topicId: null,
+        error: null,
+    });
+
+    const hasValidId = isValidTopicId(topicId);
 
     useEffect(() => {
+        if (!hasValidId) return;
+
         let isActive = true;
 
-        Promise.resolve().then(async () => {
-            if (!isActive) return;
-
-            setTopic(null);
-            setIsLoading(true);
-            setError(null);
-
-            if (
-                topicId === null ||
-                !Number.isInteger(topicId) ||
-                topicId <= 0
-            ) {
-                setError("Invalid grammar topic ID.");
-                setIsLoading(false);
-                return;
-            }
-
-            try {
-                const result = await getGrammarTopic(topicId);
-
+        getGrammarTopic(topicId)
+            .then((result) => {
                 if (isActive) {
-                    setTopic(result);
+                    setFetchState({ topicId, topic: result, error: null });
                 }
-            } catch (error) {
+            })
+            .catch((error: unknown) => {
                 if (isActive) {
-                    setError(getErrorMessage(error));
+                    setFetchState({
+                        topicId,
+                        topic: null,
+                        error: getErrorMessage(error),
+                    });
                 }
-            } finally {
-                if (isActive) {
-                    setIsLoading(false);
-                }
-            }
-        });
+            });
 
         return () => {
             isActive = false;
         };
-    }, [topicId]);
+    }, [topicId, hasValidId]);
+
+    const isCurrentTopic = fetchState.topicId === topicId;
+    const isLoading = hasValidId && !isCurrentTopic;
+
+    const topic = hasValidId && isCurrentTopic ? fetchState.topic : null;
+
+    const actionError =
+        actionErrorState.topicId === topicId ? actionErrorState.error : null;
+
+    const error = !hasValidId
+        ? "Invalid grammar topic ID."
+        : (actionError ?? (isCurrentTopic ? fetchState.error : null));
 
     const saveTopic = useCallback(
-        async (input: GrammarTopicInput): Promise<boolean> => {
-            if (topicId === null) return false;
+        async (input: GrammarTopicUpdate): Promise<boolean> => {
+            if (!isValidTopicId(topicId)) return false;
 
             setIsSaving(true);
-            setError(null);
+            setActionErrorState({ topicId, error: null });
 
             try {
                 const updatedTopic = await updateGrammarTopic(topicId, input);
 
-                setTopic(updatedTopic);
+                setFetchState({
+                    topicId,
+                    topic: updatedTopic,
+                    error: null,
+                });
+
                 return true;
             } catch (error) {
-                setError(getErrorMessage(error));
+                setActionErrorState({
+                    topicId,
+                    error: getErrorMessage(error),
+                });
+
                 return false;
             } finally {
                 setIsSaving(false);
@@ -86,16 +116,20 @@ export function useGrammarTopic(topicId: number | null) {
     );
 
     const deleteTopic = useCallback(async (): Promise<boolean> => {
-        if (topicId === null) return false;
+        if (!isValidTopicId(topicId)) return false;
 
         setIsDeleting(true);
-        setError(null);
+        setActionErrorState({ topicId, error: null });
 
         try {
             await removeGrammarTopic(topicId);
             return true;
         } catch (error) {
-            setError(getErrorMessage(error));
+            setActionErrorState({
+                topicId,
+                error: getErrorMessage(error),
+            });
+
             return false;
         } finally {
             setIsDeleting(false);

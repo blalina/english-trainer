@@ -20,7 +20,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
         throw new Error(
             errorData?.message ??
                 errorData?.error ??
-                `Ошибка запроса: ${response.status}`,
+                `Request failed: ${response.status}`,
         );
     }
 
@@ -31,21 +31,16 @@ async function handleResponse<T>(response: Response): Promise<T> {
     return response.json() as Promise<T>;
 }
 
-// Получить все темы
 export async function getGrammarTopics(): Promise<GrammarTopic[]> {
     const response = await fetch(API_URL);
-
     return handleResponse<GrammarTopic[]>(response);
 }
 
-// Получить одну тему
 export async function getGrammarTopic(id: number): Promise<GrammarTopic> {
     const response = await fetch(`${API_URL}/${id}`);
-
     return handleResponse<GrammarTopic>(response);
 }
 
-// Создать тему
 export async function createGrammarTopic(
     input: GrammarTopicInput,
 ): Promise<GrammarTopic> {
@@ -60,7 +55,6 @@ export async function createGrammarTopic(
     return handleResponse<GrammarTopic>(response);
 }
 
-// Изменить тему
 export async function updateGrammarTopic(
     id: number,
     updates: GrammarTopicUpdate,
@@ -76,7 +70,6 @@ export async function updateGrammarTopic(
     return handleResponse<GrammarTopic>(response);
 }
 
-// Удалить тему
 export async function removeGrammarTopic(id: number): Promise<void> {
     const response = await fetch(`${API_URL}/${id}`, {
         method: "DELETE",

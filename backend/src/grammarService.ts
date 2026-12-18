@@ -12,7 +12,9 @@ export const GRAMMAR_BLOCK_TYPES = [
     "table",
     "common-mistakes",
     "note",
-    "exercise",
+    "fill-in-the-blank",
+    "error-correction",
+    "matching",
 ] as const;
 
 export type GrammarBlockType = (typeof GRAMMAR_BLOCK_TYPES)[number];
@@ -52,12 +54,23 @@ type GrammarTopicRow = {
 };
 
 function mapGrammarTopic(row: GrammarTopicRow): GrammarTopic {
+    let content: GrammarContentBlock[];
+
+    try {
+        const parsed: unknown = JSON.parse(row.content_json);
+        content = Array.isArray(parsed)
+            ? (parsed as GrammarContentBlock[])
+            : [];
+    } catch {
+        content = [];
+    }
+
     return {
         id: row.id,
         title: row.title,
         level: row.level,
         description: row.description,
-        content: JSON.parse(row.content_json) as GrammarContentBlock[],
+        content,
         created_at: row.created_at,
         updated_at: row.updated_at,
     };
@@ -67,42 +80,42 @@ export function getGrammarTopics(): GrammarTopic[] {
     const rows = db
         .prepare(
             `
-            SELECT *
-            FROM grammar_topics
-            ORDER BY updated_at DESC, id DESC
-        `,
+                SELECT *
+                FROM grammar_topics
+                ORDER BY updated_at DESC, id DESC
+            `,
         )
         .all() as GrammarTopicRow[];
 
     return rows.map(mapGrammarTopic);
 }
 
-export function getGrammarTopicById(id: number): GrammarTopic | undefined {
+export function getGrammarTopicById(id: number): GrammarTopic | null {
     const row = db
         .prepare(
             `
-            SELECT *
-            FROM grammar_topics
-            WHERE id = ?
-        `,
+                SELECT *
+                FROM grammar_topics
+                WHERE id = ?
+            `,
         )
         .get(id) as GrammarTopicRow | undefined;
 
-    return row ? mapGrammarTopic(row) : undefined;
+    return row ? mapGrammarTopic(row) : null;
 }
 
 export function createGrammarTopic(input: GrammarTopicInput): GrammarTopic {
     const result = db
         .prepare(
             `
-            INSERT INTO grammar_topics (
-                title,
-                level,
-                description,
-                content_json
-            )
-            VALUES (?, ?, ?, ?)
-        `,
+                INSERT INTO grammar_topics (
+                    title,
+                    level,
+                    description,
+                    content_json
+                )
+                VALUES (?, ?, ?, ?)
+            `,
         )
         .run(
             input.title,
@@ -114,7 +127,7 @@ export function createGrammarTopic(input: GrammarTopicInput): GrammarTopic {
     const topic = getGrammarTopicById(Number(result.lastInsertRowid));
 
     if (!topic) {
-        throw new Error("Failed to create grammar topic");
+        throw new Error("Failed to create grammar topic.");
     }
 
     return topic;
@@ -122,43 +135,45 @@ export function createGrammarTopic(input: GrammarTopicInput): GrammarTopic {
 
 export function updateGrammarTopic(
     id: number,
-    input: GrammarTopicUpdate,
-): GrammarTopic | undefined {
+    updates: GrammarTopicUpdate,
+): GrammarTopic | null {
     const fields: string[] = [];
-    const values: (string | null)[] = [];
+    const values: unknown[] = [];
 
-    if (input.title !== undefined) {
+    if (updates.title !== undefined) {
         fields.push("title = ?");
-        values.push(input.title);
+        values.push(updates.title);
     }
 
-    if (input.level !== undefined) {
+    if (updates.level !== undefined) {
         fields.push("level = ?");
-        values.push(input.level);
+        values.push(updates.level);
     }
 
-    if (input.description !== undefined) {
+    if (updates.description !== undefined) {
         fields.push("description = ?");
-        values.push(input.description);
+        values.push(updates.description);
     }
 
-    if (input.content !== undefined) {
+    if (updates.content !== undefined) {
         fields.push("content_json = ?");
-        values.push(JSON.stringify(input.content));
+        values.push(JSON.stringify(updates.content));
     }
 
     if (fields.length === 0) {
         return getGrammarTopicById(id);
     }
 
+    fields.push("updated_at = CURRENT_TIMESTAMP");
+    values.push(id);
+
     db.prepare(
         `
-        UPDATE grammar_topics
-        SET ${fields.join(", ")},
-            updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-    `,
-    ).run(...values, id);
+            UPDATE grammar_topics
+            SET ${fields.join(", ")}
+            WHERE id = ?
+        `,
+    ).run(...values);
 
     return getGrammarTopicById(id);
 }
@@ -167,9 +182,9 @@ export function deleteGrammarTopic(id: number): boolean {
     const result = db
         .prepare(
             `
-            DELETE FROM grammar_topics
-            WHERE id = ?
-        `,
+                DELETE FROM grammar_topics
+                WHERE id = ?
+            `,
         )
         .run(id);
 

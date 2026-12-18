@@ -10,7 +10,9 @@ export const GRAMMAR_BLOCK_TYPES = [
     "table",
     "common-mistakes",
     "note",
-    "exercise",
+    "fill-in-the-blank",
+    "error-correction",
+    "matching",
 ] as const;
 
 export type GrammarBlockType = (typeof GRAMMAR_BLOCK_TYPES)[number];
@@ -72,22 +74,61 @@ export type GrammarNoteBlock = GrammarBlockBase & {
     text: string;
 };
 
-export type GrammarExerciseBlock = GrammarBlockBase & {
-    type: "exercise";
-    prompt: string;
-    answer: string;
-    explanation: string;
+export type GrammarFillInTheBlankOption = {
+    id: string;
+    text: string;
 };
 
-export type GrammarContentBlock =
+export type GrammarFillInTheBlankItem = {
+    id: string;
+    sentence: string;
+    options: GrammarFillInTheBlankOption[];
+    correctOptionId: string;
+};
+
+export type GrammarFillInTheBlankBlock = GrammarBlockBase & {
+    type: "fill-in-the-blank";
+    items: GrammarFillInTheBlankItem[];
+};
+
+export type GrammarErrorCorrectionItem = {
+    id: string;
+    incorrect: string;
+    correct: string;
+    explanation?: string;
+};
+
+export type GrammarErrorCorrectionBlock = GrammarBlockBase & {
+    type: "error-correction";
+    items: GrammarErrorCorrectionItem[];
+};
+
+export type GrammarMatchingPair = {
+    id: string;
+    left: string;
+    right: string;
+};
+
+export type GrammarMatchingBlock = GrammarBlockBase & {
+    type: "matching";
+    pairs: GrammarMatchingPair[];
+};
+
+export type GrammarTheoryBlock =
     | GrammarExplanationBlock
     | GrammarFormulaBlock
     | GrammarExamplesBlock
     | GrammarComparisonBlock
     | GrammarTableBlock
     | GrammarCommonMistakesBlock
-    | GrammarNoteBlock
-    | GrammarExerciseBlock;
+    | GrammarNoteBlock;
+
+export type GrammarNewExerciseBlock =
+    | GrammarFillInTheBlankBlock
+    | GrammarErrorCorrectionBlock
+    | GrammarMatchingBlock;
+
+export type GrammarContentBlock = GrammarTheoryBlock | GrammarNewExerciseBlock;
 
 export type GrammarTopic = {
     id: number;

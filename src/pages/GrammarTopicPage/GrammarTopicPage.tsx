@@ -81,7 +81,7 @@ export function GrammarTopicPage() {
             backTo="/grammar"
             backLabel="← Grammar">
             <section className={styles.page}>
-                {error && (
+                {error && !isDeleteDialogOpen && (
                     <div
                         className={styles.error}
                         role="alert">
@@ -123,9 +123,14 @@ export function GrammarTopicPage() {
 
                         <article className={styles.lesson}>
                             <header className={styles.lessonHeader}>
-                                <span className={styles.level}>
-                                    {topic.level}
-                                </span>
+                                <div className={styles.lessonMetadata}>
+                                    <span className={styles.level}>
+                                        {topic.level}
+                                    </span>
+                                    <span className={styles.lessonType}>
+                                        Grammar lesson
+                                    </span>
+                                </div>
 
                                 {topic.description && (
                                     <p className={styles.description}>
