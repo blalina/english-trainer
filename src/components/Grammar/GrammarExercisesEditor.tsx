@@ -347,7 +347,7 @@ export function GrammarExercisesEditor({
                                         ),
                                     })
                                 }
-                                placeholder="She have finished her work."
+                                placeholder="Enter incorrect form"
                                 rows={2}
                             />
                         </div>
@@ -371,7 +371,7 @@ export function GrammarExercisesEditor({
                                         ),
                                     })
                                 }
-                                placeholder="She has finished her work."
+                                placeholder="Enter correct form"
                                 rows={2}
                             />
                         </div>
@@ -468,7 +468,7 @@ export function GrammarExercisesEditor({
                                         ),
                                     })
                                 }
-                                placeholder="e.g. Present Perfect"
+                                placeholder="Enter the first item"
                             />
                         </div>
 
@@ -490,7 +490,7 @@ export function GrammarExercisesEditor({
                                         ),
                                     })
                                 }
-                                placeholder="e.g. An action connected to the present"
+                                placeholder="Enter the matching item"
                             />
                         </div>
                     </div>

@@ -77,7 +77,7 @@ export function GrammarTopicForm({
                     type="text"
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}
-                    placeholder="e.g. Present Perfect"
+                    placeholder="Enter a heading"
                     maxLength={150}
                     required
                 />

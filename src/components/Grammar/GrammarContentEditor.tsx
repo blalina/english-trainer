@@ -2,7 +2,6 @@ import type {
     GrammarBlockType,
     GrammarContentBlock,
     GrammarExample,
-    GrammarFormulaExample,
     GrammarFormulaBlock,
     GrammarMistake,
     GrammarNewExerciseBlock,
@@ -52,7 +51,7 @@ function createBlock(type: TheoryBlockType): GrammarTheoryBlock {
                     question: "",
                 },
                 explanation: "",
-                examples: [{ english: "", translation: "" }],
+                examples: "",
             };
 
         case "examples":
@@ -184,20 +183,6 @@ export function GrammarContentEditor({
         updateBlock(block.id, { items });
     }
 
-    function updateFormulaExample(
-        block: GrammarFormulaBlock,
-        index: number,
-        field: keyof GrammarFormulaExample,
-        value: string,
-    ) {
-        const examples = block.examples ?? [];
-        const items = examples.map((item, itemIndex) =>
-            itemIndex === index ? { ...item, [field]: value } : item,
-        );
-
-        updateBlock(block.id, { examples: items });
-    }
-
     function updateMistake(
         block: Extract<GrammarContentBlock, { type: "common-mistakes" }>,
         index: number,
@@ -289,7 +274,12 @@ export function GrammarContentEditor({
             question: "",
         };
 
-        const examples = block.examples ?? [];
+        const examplesValue =
+            typeof block.examples === "string"
+                ? block.examples
+                : (block.examples ?? [])
+                      .map((item) => `${item.english} — ${item.translation}`)
+                      .join("\n\n");
 
         return (
             <>
@@ -302,7 +292,7 @@ export function GrammarContentEditor({
                                 heading: event.target.value,
                             })
                         }
-                        placeholder="e.g. How to form the Present Perfect"
+                        placeholder="Enter a heading"
                     />
                 </div>
 
@@ -318,7 +308,7 @@ export function GrammarContentEditor({
                                 },
                             })
                         }
-                        placeholder="e.g. Subject + have/has + past participle (V3)"
+                        placeholder="Enter positive form"
                     />
                 </div>
 
@@ -334,7 +324,7 @@ export function GrammarContentEditor({
                                 },
                             })
                         }
-                        placeholder="e.g. Subject + haven't/hasn't + V3"
+                        placeholder="Enter negative form"
                     />
                 </div>
 
@@ -350,7 +340,7 @@ export function GrammarContentEditor({
                                 },
                             })
                         }
-                        placeholder="e.g. Have/Has + subject + V3?"
+                        placeholder="Enter question form"
                     />
                 </div>
 
@@ -363,7 +353,7 @@ export function GrammarContentEditor({
                                 explanation: event.target.value,
                             })
                         }
-                        placeholder="Explain how to use the three forms..."
+                        placeholder="Explain the rule"
                         rows={3}
                     />
                 </div>
@@ -371,74 +361,19 @@ export function GrammarContentEditor({
                 <div className={styles.field}>
                     <label>Examples</label>
                     <p className={styles.hint}>
-                        Add English sentences and their Russian translations.
+                        Add English examples and their translations.
                     </p>
 
-                    {examples.map((item, itemIndex) => (
-                        <div
-                            className={styles.item}
-                            key={itemIndex}>
-                            <div className={styles.field}>
-                                <label>English</label>
-                                <input
-                                    value={item.english}
-                                    onChange={(event) =>
-                                        updateFormulaExample(
-                                            block,
-                                            itemIndex,
-                                            "english",
-                                            event.target.value,
-                                        )
-                                    }
-                                    placeholder="I've finished my work."
-                                />
-                            </div>
-
-                            <div className={styles.field}>
-                                <label>Translation</label>
-                                <input
-                                    value={item.translation}
-                                    onChange={(event) =>
-                                        updateFormulaExample(
-                                            block,
-                                            itemIndex,
-                                            "translation",
-                                            event.target.value,
-                                        )
-                                    }
-                                    placeholder="Я закончил(а) работу."
-                                />
-                            </div>
-
-                            <button
-                                type="button"
-                                className={styles.textButton}
-                                disabled={examples.length <= 1}
-                                onClick={() =>
-                                    updateBlock(block.id, {
-                                        examples: examples.filter(
-                                            (_, index) => index !== itemIndex,
-                                        ),
-                                    })
-                                }>
-                                Remove example
-                            </button>
-                        </div>
-                    ))}
-
-                    <button
-                        type="button"
-                        className={styles.addItemButton}
-                        onClick={() =>
+                    <textarea
+                        value={examplesValue}
+                        onChange={(event) =>
                             updateBlock(block.id, {
-                                examples: [
-                                    ...examples,
-                                    { english: "", translation: "" },
-                                ],
+                                examples: event.target.value,
                             })
-                        }>
-                        + Add example
-                    </button>
+                        }
+                        placeholder="Add examples and translations"
+                        rows={6}
+                    />
                 </div>
             </>
         );
@@ -497,7 +432,7 @@ export function GrammarContentEditor({
                                             heading: event.target.value,
                                         })
                                     }
-                                    placeholder="e.g. What is Present Perfect?"
+                                    placeholder="Enter a heading"
                                 />
                             </div>
 
@@ -510,7 +445,7 @@ export function GrammarContentEditor({
                                             text: event.target.value,
                                         })
                                     }
-                                    placeholder="Explain the grammar rule..."
+                                    placeholder="Explain the rule"
                                     rows={5}
                                 />
                             </div>
@@ -541,7 +476,7 @@ export function GrammarContentEditor({
                                                     event.target.value,
                                                 )
                                             }
-                                            placeholder="I have finished my work."
+                                            placeholder="Enter an English sentence"
                                         />
                                     </div>
 
@@ -557,7 +492,7 @@ export function GrammarContentEditor({
                                                     event.target.value,
                                                 )
                                             }
-                                            placeholder="Я закончил свою работу."
+                                            placeholder="Enter translation"
                                         />
                                     </div>
 
@@ -573,7 +508,7 @@ export function GrammarContentEditor({
                                                     event.target.value,
                                                 )
                                             }
-                                            placeholder="Optional explanation"
+                                            placeholder="Add an optional comment"
                                         />
                                     </div>
 
@@ -625,7 +560,7 @@ export function GrammarContentEditor({
                                             leftTitle: event.target.value,
                                         })
                                     }
-                                    placeholder="e.g. Present Perfect"
+                                    placeholder="Enter a construction"
                                 />
                                 <textarea
                                     value={block.leftText}
@@ -634,7 +569,7 @@ export function GrammarContentEditor({
                                             leftText: event.target.value,
                                         })
                                     }
-                                    placeholder="Describe its use..."
+                                    placeholder="Describe its use"
                                     rows={4}
                                 />
                             </div>
@@ -648,7 +583,7 @@ export function GrammarContentEditor({
                                             rightTitle: event.target.value,
                                         })
                                     }
-                                    placeholder="e.g. Past Simple"
+                                    placeholder="Enter a construction"
                                 />
                                 <textarea
                                     value={block.rightText}
@@ -657,7 +592,7 @@ export function GrammarContentEditor({
                                             rightText: event.target.value,
                                         })
                                     }
-                                    placeholder="Describe its use..."
+                                    placeholder="Describe its use"
                                     rows={4}
                                 />
                             </div>
@@ -687,6 +622,7 @@ export function GrammarContentEditor({
                                                                         .value,
                                                                 )
                                                             }
+                                                            placeholder="Column heading"
                                                             aria-label={`Column ${columnIndex + 1} heading`}
                                                         />
 
@@ -731,6 +667,7 @@ export function GrammarContentEditor({
                                                                             .value,
                                                                     )
                                                                 }
+                                                                placeholder="Enter value"
                                                                 aria-label={`Row ${rowIndex + 1}, column ${columnIndex + 1}`}
                                                             />
                                                         </td>
@@ -801,7 +738,7 @@ export function GrammarContentEditor({
                                                     event.target.value,
                                                 )
                                             }
-                                            placeholder="e.g. She have finished."
+                                            placeholder="Enter incorrect form"
                                         />
                                     </div>
 
@@ -817,7 +754,7 @@ export function GrammarContentEditor({
                                                     event.target.value,
                                                 )
                                             }
-                                            placeholder="e.g. She has finished."
+                                            placeholder="Enter correct form"
                                         />
                                     </div>
 
@@ -833,7 +770,7 @@ export function GrammarContentEditor({
                                                     event.target.value,
                                                 )
                                             }
-                                            placeholder="Explain the mistake..."
+                                            placeholder="Explain the correction"
                                             rows={2}
                                         />
                                     </div>
@@ -885,7 +822,7 @@ export function GrammarContentEditor({
                                         text: event.target.value,
                                     })
                                 }
-                                placeholder="Add a useful reminder or tip..."
+                                placeholder="Add a note or reminder"
                                 rows={3}
                             />
                         </div>

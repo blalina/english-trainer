@@ -437,7 +437,17 @@ function FormulaContent({ block }: { block: GrammarFormulaBlock }) {
                 <p className={styles.plainText}>{block.explanation}</p>
             )}
 
-            {block.examples && block.examples.length > 0 && (
+            {typeof block.examples === "string" && block.examples.trim() && (
+                <div className={styles.formulaExamples}>
+                    <p
+                        className={styles.plainText}
+                        style={{ whiteSpace: "pre-line" }}>
+                        {block.examples}
+                    </p>
+                </div>
+            )}
+
+            {Array.isArray(block.examples) && block.examples.length > 0 && (
                 <div className={styles.formulaExamples}>
                     {block.examples.map((item, index) => (
                         <article

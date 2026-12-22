@@ -53,7 +53,7 @@ export type GrammarFormulaBlock = GrammarBlockBase & {
         question?: string;
     };
     explanation?: string;
-    examples?: GrammarFormulaExample[];
+    examples?: string | GrammarFormulaExample[];
 
     // Legacy field: kept to support previously saved Formula blocks.
     formula?: string;
