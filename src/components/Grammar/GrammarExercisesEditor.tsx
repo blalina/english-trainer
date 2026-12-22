@@ -4,7 +4,6 @@ import type {
     GrammarErrorCorrectionBlock,
     GrammarMatchingBlock,
 } from "../../types/grammar";
-
 import styles from "./GrammarExercisesEditor.module.css";
 
 type GrammarExercisesEditorProps = {
@@ -42,6 +41,7 @@ function createExercise(
                             { id: createId(), text: "" },
                         ],
                         correctOptionId: "",
+                        explanation: "",
                     },
                 ],
             };
@@ -248,6 +248,29 @@ export function GrammarExercisesEditor({
                                 ))}
                             </select>
                         </div>
+
+                        <div className={styles.field}>
+                            <label>Explanation (optional)</label>
+                            <textarea
+                                value={item.explanation ?? ""}
+                                onChange={(event) =>
+                                    updateExercise({
+                                        ...block,
+                                        items: block.items.map((current) =>
+                                            current.id === item.id
+                                                ? {
+                                                      ...current,
+                                                      explanation:
+                                                          event.target.value,
+                                                  }
+                                                : current,
+                                        ),
+                                    })
+                                }
+                                placeholder="Explain why this answer is correct..."
+                                rows={2}
+                            />
+                        </div>
                     </div>
                 ))}
 
@@ -268,6 +291,7 @@ export function GrammarExercisesEditor({
                                         { id: createId(), text: "" },
                                     ],
                                     correctOptionId: "",
+                                    explanation: "",
                                 },
                             ],
                         })

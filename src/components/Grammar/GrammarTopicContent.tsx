@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import type {
     GrammarContentBlock,
+    GrammarFormulaBlock,
     GrammarNewExerciseBlock,
 } from "../../types/grammar";
 
@@ -116,6 +117,12 @@ function FillInTheBlank({
                                                   item.correctOptionId,
                                           )?.text ?? ""
                                       }`}
+
+                                {item.explanation?.trim() && (
+                                    <p className={styles.exerciseExplanation}>
+                                        {item.explanation}
+                                    </p>
+                                )}
                             </div>
                         )}
                     </div>
@@ -229,8 +236,6 @@ function Matching({
             text: pair.right,
         }));
 
-        // Детерминированное перемешивание на основе ID темы и пар.
-        // Не использует Math.random() и не изменяет исходный массив.
         let seed = 0;
 
         const seedString = `${block.id}:${items
@@ -393,6 +398,63 @@ function NewExercise({ block }: { block: GrammarNewExerciseBlock }) {
     }
 }
 
+function FormulaContent({ block }: { block: GrammarFormulaBlock }) {
+    const formulas = block.formulas ?? {
+        positive: block.formula ?? "",
+        negative: "",
+        question: "",
+    };
+
+    const formulaRows = [
+        { label: "Positive", value: formulas.positive },
+        { label: "Negative", value: formulas.negative },
+        { label: "Question", value: formulas.question },
+    ].filter((item) => item.value?.trim());
+
+    return (
+        <section className={styles.block}>
+            <div className={styles.blockHeading}>
+                <span className={styles.blockEyebrow}>Structure</span>
+                <h3>{block.heading?.trim() || "How to form it"}</h3>
+            </div>
+
+            {formulaRows.length > 0 && (
+                <div className={styles.formulaForms}>
+                    {formulaRows.map((item) => (
+                        <div
+                            className={styles.formulaRow}
+                            key={item.label}>
+                            <span className={styles.formulaLabel}>
+                                {item.label}
+                            </span>
+                            <p className={styles.formulaText}>{item.value}</p>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            {block.explanation?.trim() && (
+                <p className={styles.plainText}>{block.explanation}</p>
+            )}
+
+            {block.examples && block.examples.length > 0 && (
+                <div className={styles.formulaExamples}>
+                    {block.examples.map((item, index) => (
+                        <article
+                            className={styles.example}
+                            key={`${block.id}-${index}`}>
+                            <p className={styles.english}>{item.english}</p>
+                            <p className={styles.translation}>
+                                {item.translation}
+                            </p>
+                        </article>
+                    ))}
+                </div>
+            )}
+        </section>
+    );
+}
+
 function ContentBlock({ block }: { block: GrammarContentBlock }) {
     switch (block.type) {
         case "explanation":
@@ -408,20 +470,7 @@ function ContentBlock({ block }: { block: GrammarContentBlock }) {
             );
 
         case "formula":
-            return (
-                <section className={styles.block}>
-                    <div className={styles.blockHeading}>
-                        <span className={styles.blockEyebrow}>Structure</span>
-                        <h3>How to form it</h3>
-                    </div>
-                    <div className={styles.formula}>
-                        <p className={styles.formulaText}>{block.formula}</p>
-                    </div>
-                    {block.explanation && (
-                        <p className={styles.plainText}>{block.explanation}</p>
-                    )}
-                </section>
-            );
+            return <FormulaContent block={block} />;
 
         case "examples":
             return (

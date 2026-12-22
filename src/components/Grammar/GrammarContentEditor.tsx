@@ -2,6 +2,8 @@ import type {
     GrammarBlockType,
     GrammarContentBlock,
     GrammarExample,
+    GrammarFormulaExample,
+    GrammarFormulaBlock,
     GrammarMistake,
     GrammarNewExerciseBlock,
 } from "../../types/grammar";
@@ -40,7 +42,18 @@ function createBlock(type: TheoryBlockType): GrammarTheoryBlock {
             return { id, type, heading: "", text: "" };
 
         case "formula":
-            return { id, type, formula: "", explanation: "" };
+            return {
+                id,
+                type,
+                heading: "",
+                formulas: {
+                    positive: "",
+                    negative: "",
+                    question: "",
+                },
+                explanation: "",
+                examples: [{ english: "", translation: "" }],
+            };
 
         case "examples":
             return {
@@ -171,6 +184,20 @@ export function GrammarContentEditor({
         updateBlock(block.id, { items });
     }
 
+    function updateFormulaExample(
+        block: GrammarFormulaBlock,
+        index: number,
+        field: keyof GrammarFormulaExample,
+        value: string,
+    ) {
+        const examples = block.examples ?? [];
+        const items = examples.map((item, itemIndex) =>
+            itemIndex === index ? { ...item, [field]: value } : item,
+        );
+
+        updateBlock(block.id, { examples: items });
+    }
+
     function updateMistake(
         block: Extract<GrammarContentBlock, { type: "common-mistakes" }>,
         index: number,
@@ -255,6 +282,168 @@ export function GrammarContentEditor({
         });
     }
 
+    function renderFormula(block: GrammarFormulaBlock) {
+        const formulas = block.formulas ?? {
+            positive: block.formula ?? "",
+            negative: "",
+            question: "",
+        };
+
+        const examples = block.examples ?? [];
+
+        return (
+            <>
+                <div className={styles.field}>
+                    <label>Heading</label>
+                    <input
+                        value={block.heading ?? ""}
+                        onChange={(event) =>
+                            updateBlock(block.id, {
+                                heading: event.target.value,
+                            })
+                        }
+                        placeholder="e.g. How to form the Present Perfect"
+                    />
+                </div>
+
+                <div className={styles.field}>
+                    <label>Positive</label>
+                    <input
+                        value={formulas.positive ?? ""}
+                        onChange={(event) =>
+                            updateBlock(block.id, {
+                                formulas: {
+                                    ...formulas,
+                                    positive: event.target.value,
+                                },
+                            })
+                        }
+                        placeholder="e.g. Subject + have/has + past participle (V3)"
+                    />
+                </div>
+
+                <div className={styles.field}>
+                    <label>Negative</label>
+                    <input
+                        value={formulas.negative ?? ""}
+                        onChange={(event) =>
+                            updateBlock(block.id, {
+                                formulas: {
+                                    ...formulas,
+                                    negative: event.target.value,
+                                },
+                            })
+                        }
+                        placeholder="e.g. Subject + haven't/hasn't + V3"
+                    />
+                </div>
+
+                <div className={styles.field}>
+                    <label>Question</label>
+                    <input
+                        value={formulas.question ?? ""}
+                        onChange={(event) =>
+                            updateBlock(block.id, {
+                                formulas: {
+                                    ...formulas,
+                                    question: event.target.value,
+                                },
+                            })
+                        }
+                        placeholder="e.g. Have/Has + subject + V3?"
+                    />
+                </div>
+
+                <div className={styles.field}>
+                    <label>Explanation</label>
+                    <textarea
+                        value={block.explanation ?? ""}
+                        onChange={(event) =>
+                            updateBlock(block.id, {
+                                explanation: event.target.value,
+                            })
+                        }
+                        placeholder="Explain how to use the three forms..."
+                        rows={3}
+                    />
+                </div>
+
+                <div className={styles.field}>
+                    <label>Examples</label>
+                    <p className={styles.hint}>
+                        Add English sentences and their Russian translations.
+                    </p>
+
+                    {examples.map((item, itemIndex) => (
+                        <div
+                            className={styles.item}
+                            key={itemIndex}>
+                            <div className={styles.field}>
+                                <label>English</label>
+                                <input
+                                    value={item.english}
+                                    onChange={(event) =>
+                                        updateFormulaExample(
+                                            block,
+                                            itemIndex,
+                                            "english",
+                                            event.target.value,
+                                        )
+                                    }
+                                    placeholder="I've finished my work."
+                                />
+                            </div>
+
+                            <div className={styles.field}>
+                                <label>Translation</label>
+                                <input
+                                    value={item.translation}
+                                    onChange={(event) =>
+                                        updateFormulaExample(
+                                            block,
+                                            itemIndex,
+                                            "translation",
+                                            event.target.value,
+                                        )
+                                    }
+                                    placeholder="Я закончил(а) работу."
+                                />
+                            </div>
+
+                            <button
+                                type="button"
+                                className={styles.textButton}
+                                disabled={examples.length <= 1}
+                                onClick={() =>
+                                    updateBlock(block.id, {
+                                        examples: examples.filter(
+                                            (_, index) => index !== itemIndex,
+                                        ),
+                                    })
+                                }>
+                                Remove example
+                            </button>
+                        </div>
+                    ))}
+
+                    <button
+                        type="button"
+                        className={styles.addItemButton}
+                        onClick={() =>
+                            updateBlock(block.id, {
+                                examples: [
+                                    ...examples,
+                                    { english: "", translation: "" },
+                                ],
+                            })
+                        }>
+                        + Add example
+                    </button>
+                </div>
+            </>
+        );
+    }
+
     function renderBlockCard(
         block: GrammarTheoryBlock,
         index: number,
@@ -267,7 +456,6 @@ export function GrammarContentEditor({
                 <div className={styles.blockHeader}>
                     <div className={styles.blockTitle}>
                         <span className={styles.blockNumber}>{index + 1}</span>
-
                         <h4>{getBlockTitle(block.type)}</h4>
                     </div>
 
@@ -329,36 +517,7 @@ export function GrammarContentEditor({
                         </>
                     )}
 
-                    {block.type === "formula" && (
-                        <>
-                            <div className={styles.field}>
-                                <label>Formula</label>
-                                <input
-                                    value={block.formula}
-                                    onChange={(event) =>
-                                        updateBlock(block.id, {
-                                            formula: event.target.value,
-                                        })
-                                    }
-                                    placeholder="e.g. Subject + have/has + V3"
-                                />
-                            </div>
-
-                            <div className={styles.field}>
-                                <label>Explanation</label>
-                                <textarea
-                                    value={block.explanation}
-                                    onChange={(event) =>
-                                        updateBlock(block.id, {
-                                            explanation: event.target.value,
-                                        })
-                                    }
-                                    placeholder="Explain the formula..."
-                                    rows={3}
-                                />
-                            </div>
-                        </>
-                    )}
+                    {block.type === "formula" && renderFormula(block)}
 
                     {block.type === "examples" && (
                         <>
