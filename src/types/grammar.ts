@@ -23,6 +23,11 @@ export type GrammarExample = {
     note: string;
 };
 
+export type GrammarFormulaExample = {
+    english: string;
+    translation: string;
+};
+
 export type GrammarMistake = {
     incorrect: string;
     correct: string;
@@ -41,8 +46,17 @@ export type GrammarExplanationBlock = GrammarBlockBase & {
 
 export type GrammarFormulaBlock = GrammarBlockBase & {
     type: "formula";
-    formula: string;
-    explanation: string;
+    heading?: string;
+    formulas?: {
+        positive?: string;
+        negative?: string;
+        question?: string;
+    };
+    explanation?: string;
+    examples?: GrammarFormulaExample[];
+
+    // Legacy field: kept to support previously saved Formula blocks.
+    formula?: string;
 };
 
 export type GrammarExamplesBlock = GrammarBlockBase & {
@@ -84,6 +98,7 @@ export type GrammarFillInTheBlankItem = {
     sentence: string;
     options: GrammarFillInTheBlankOption[];
     correctOptionId: string;
+    explanation?: string;
 };
 
 export type GrammarFillInTheBlankBlock = GrammarBlockBase & {
